@@ -68,7 +68,15 @@ const matrix = {
     cells: [cell("3000.00", null, "none")],
   },
   figures: [
-    { income: "3000.00", spent: "60.00", saved: "200.00", rest: "2740.00", savings_rate: "0.98" },
+    {
+      income: "3000.00",
+      spent: "60.00",
+      saved: "200.00",
+      rest: "2740.00",
+      carried_in: "0.00",
+      carried_out: "0.00",
+      savings_rate: "0.98",
+    },
   ],
 } as SpendingMatrixOut;
 
@@ -111,6 +119,8 @@ const year = {
     spent: "90.00",
     saved: "0.00",
     rest: "5910.00",
+    carried_in: "0.00",
+    carried_out: "0.00",
     savings_rate: "0.985",
   },
 } as SpendingYearOut;

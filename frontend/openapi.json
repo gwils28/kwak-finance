@@ -7795,6 +7795,16 @@
       },
       "SpendingFiguresOut": {
         "properties": {
+          "carried_in": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Carried In",
+            "type": "string"
+          },
+          "carried_out": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Carried Out",
+            "type": "string"
+          },
           "income": {
             "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
             "title": "Income",
@@ -7833,6 +7843,8 @@
           "spent",
           "saved",
           "rest",
+          "carried_in",
+          "carried_out",
           "savings_rate"
         ],
         "title": "SpendingFiguresOut",
@@ -8032,6 +8044,10 @@
               }
             ]
           },
+          "carried": {
+            "title": "Carried",
+            "type": "boolean"
+          },
           "changes": {
             "$ref": "#/components/schemas/SpendingMonthChangesOut"
           },
@@ -8091,6 +8107,7 @@
           "average",
           "changes",
           "top",
+          "carried",
           "projected_rest",
           "to_confirm",
           "progress",
@@ -12803,6 +12820,108 @@
         "summary": "Update Retirement Settings",
         "tags": [
           "retirement"
+        ]
+      }
+    },
+    "/api/spending/carries/{month}": {
+      "delete": {
+        "description": "The month keeps its rest again.",
+        "operationId": "keepRest",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "month",
+            "required": true,
+            "schema": {
+              "title": "Month",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "kwak_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kwak Session"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Keep Rest",
+        "tags": [
+          "spending"
+        ]
+      },
+      "put": {
+        "description": "The month's rest, deficit included, is carried to the next month.",
+        "operationId": "carryRest",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "month",
+            "required": true,
+            "schema": {
+              "title": "Month",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "kwak_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kwak Session"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Carry Rest",
+        "tags": [
+          "spending"
         ]
       }
     },

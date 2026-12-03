@@ -6,8 +6,9 @@ from uuid import uuid4
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
+from kwak_core.budget import Month
 from kwak_core.categories import CategoryKind
-from kwak_core.spending import MonthFigures, Piece, month_figures
+from kwak_core.spending import MonthFigures, Piece, carry_rests, month_figures
 
 D = Decimal
 GROCERIES, HOME, SAVINGS, SALARY, REFUNDS = uuid4(), uuid4(), uuid4(), uuid4(), uuid4()
@@ -148,3 +149,68 @@ def test_top_categories_rank_the_largest_and_give_their_share() -> None:
         (GROCERIES, D("300"), D("0.3")),
     ]
     assert len(top_categories({uuid4(): D(i) for i in range(1, 9)}, total=D("36"))) == 5
+
+
+# Carrying a month's rest to the next one (F-DSH-4, invariant 14)
+
+NOV, DEC, JAN = Month(2026, 11), Month(2026, 12), Month(2027, 1)
+
+
+def _base(rest: str) -> MonthFigures:
+    return MonthFigures(income=D(rest) + D("100.00"), spent=D("100.00"), saved=D("0.00"))
+
+
+def test_a_carried_rest_leaves_its_month_at_zero_and_comes_into_the_next() -> None:
+    out = carry_rests([(NOV, _base("300.00")), (DEC, _base("50.00"))], carried={NOV})
+    assert out[NOV].rest == D("0.00")
+    assert out[NOV].carried_out == D("300.00")
+    assert out[DEC].carried_in == D("300.00")
+    assert out[DEC].rest == D("350.00")
+    # Carrying is not income: the savings rate is the month's own.
+    assert out[DEC].income == _base("50.00").income
+    assert out[DEC].savings_rate == _base("50.00").savings_rate
+
+
+def test_carries_chain_and_a_deficit_is_carried_too() -> None:
+    out = carry_rests(
+        [(NOV, _base("-80.00")), (DEC, _base("200.00")), (JAN, _base("10.00"))],
+        carried={NOV, DEC},
+    )
+    assert out[DEC].carried_in == D("-80.00")
+    assert out[DEC].carried_out == D("120.00")
+    assert out[JAN].carried_in == D("120.00")
+    assert out[JAN].rest == D("130.00")
+
+
+def test_nothing_carried_changes_nothing() -> None:
+    figures = [(NOV, _base("300.00")), (DEC, _base("50.00"))]
+    assert carry_rests(figures, carried=set()) == dict(figures)
+
+
+def test_carries_add_up_over_months() -> None:
+    out = carry_rests([(NOV, _base("300.00")), (DEC, _base("50.00"))], carried={NOV})
+    total = out[NOV] + out[DEC]
+    assert total.carried_in == total.carried_out == D("300.00")
+    assert total.rest == D("350.00")
+
+
+@given(
+    rests=st.lists(st.decimals(min_value=-5000, max_value=5000, places=2), min_size=1, max_size=12),
+    flags=st.lists(st.booleans(), min_size=12, max_size=12),
+)
+def test_invariant_14_carrying_moves_the_rest_never_makes_or_loses_any(
+    rests: list[Decimal], flags: list[bool]
+) -> None:
+    months = [Month(2026, 1)]
+    while len(months) < len(rests):
+        months.append(months[-1].next())
+    carried = {m for m, flag in zip(months, flags, strict=False) if flag}
+    out = carry_rests([(m, _base(str(r))) for m, r in zip(months, rests, strict=True)], carried)
+    for m, r in zip(months, rests, strict=True):
+        f = out[m]
+        assert f.rest == r + f.carried_in - f.carried_out
+        assert f.carried_out == (r + f.carried_in if m in carried else 0)
+    for before, after in pairwise(months):
+        assert out[after].carried_in == out[before].carried_out
+    # What is left at the end plus what the last month carries on is every month's own rest.
+    assert sum(out[m].rest for m in months) + out[months[-1]].carried_out == sum(rests)

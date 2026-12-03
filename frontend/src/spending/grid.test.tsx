@@ -3,7 +3,16 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { fakeApi, owner } from "../test/fakeApi";
 import { TestApp } from "../test/TestApp";
-import { bakery, groceries, home, rent, salaries, spendingHandlers, supermarket } from "./fixtures";
+import {
+  bakery,
+  groceries,
+  home,
+  rent,
+  salaries,
+  spendingHandlers,
+  summaryOf,
+  supermarket,
+} from "./fixtures";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -391,4 +400,57 @@ test("on a phone each line is a card: the table and its rows carry the card layo
   expect(row).toHaveClass("max-sm:grid");
   expect(within(row).getByLabelText("Label").closest("td")).toHaveClass("max-sm:row-start-1");
   expect(within(row).getByLabelText("Date").closest("td")).toHaveClass("max-sm:row-start-2");
+});
+
+test("the month's rest is carried to the next month with one button", async () => {
+  const calls = api({
+    "PUT /api/spending/carries/2026-10": () => new Response(null, { status: 204 }),
+  });
+  render(<TestApp path={PATH} />);
+
+  await grid();
+  await userEvent.click(await screen.findByRole("button", { name: "Carry to next month" }));
+  expect(calls.map((c) => c.route)).toContain("PUT /api/spending/carries/2026-10");
+});
+
+test("a carried rest says where it went, can be undone, and comes into the next month", async () => {
+  // October receives a deficit from September and carries its rest to November.
+  const october = summaryOf("2026-10");
+  const carried = {
+    ...october,
+    carried: true,
+    figures: { ...october.figures, rest: "0.00", carried_in: "-40.00", carried_out: "2700.10" },
+  };
+  const calls = api({
+    "GET /api/spending/month": () => Response.json(carried),
+    "DELETE /api/spending/carries/2026-10": () => new Response(null, { status: 204 }),
+  });
+  render(<TestApp path={PATH} />);
+
+  await grid();
+  expect(await screen.findByText("Carried to Nov 2026: €2,700.10")).toBeInTheDocument();
+  expect(screen.getByText("Carried from Sept 2026")).toBeInTheDocument();
+  expect(screen.getByText("-€40.00")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Undo the carry" }));
+  expect(calls.map((c) => c.route)).toContain("DELETE /api/spending/carries/2026-10");
+});
+
+test("the carry reads in French", async () => {
+  fakeApi({
+    "GET /api/auth/me": () => Response.json({ ...owner, language: "fr" }),
+    ...spendingHandlers([bakery]),
+    "GET /api/spending/month": (_, url) => {
+      const summary = summaryOf(url.searchParams.get("month") ?? "");
+      return Response.json({
+        ...summary,
+        carried: true,
+        figures: { ...summary.figures, rest: "0.00", carried_in: "15.00", carried_out: "2700.10" },
+      });
+    },
+  });
+  render(<TestApp path={PATH} language="fr" />);
+
+  expect(await screen.findByText(/^Reporté en nov\. 2026 : 2\s700,10\s€$/)).toBeInTheDocument();
+  expect(screen.getByText("Reporté de sept. 2026")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Annuler le report" })).toBeInTheDocument();
 });

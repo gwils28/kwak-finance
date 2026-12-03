@@ -28,6 +28,8 @@ const figures = (income: string, spent: string, saved: string, rest: string) => 
   spent,
   saved,
   rest,
+  carried_in: "0.00",
+  carried_out: "0.00",
   savings_rate: "0.3000",
 });
 const row = (section: string, id: string, name: string, extra: object) => ({

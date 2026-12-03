@@ -96,6 +96,21 @@ def remove_target(category_id: UUID, month: str, user_session: CurrentSession, d
     service.remove_target(db, _category(db, user_session, category_id), _month(month))
 
 
+# Carrying the rest (F-DSH-4)
+
+
+@router.put("/carries/{month}", status_code=status.HTTP_204_NO_CONTENT)
+def carry_rest(month: str, user_session: CurrentSession, db: Db) -> None:
+    """The month's rest, deficit included, is carried to the next month."""
+    service.set_carried(db, user_session.user.household_id, _month(month), on=True)
+
+
+@router.delete("/carries/{month}", status_code=status.HTTP_204_NO_CONTENT)
+def keep_rest(month: str, user_session: CurrentSession, db: Db) -> None:
+    """The month keeps its rest again."""
+    service.set_carried(db, user_session.user.household_id, _month(month), on=False)
+
+
 # The month (F-DSH-4, F-BUD-2, F-FIX-4)
 
 
@@ -104,7 +119,11 @@ class SpendingFiguresOut(BaseModel):
     spent: Decimal
     saved: Decimal
     rest: Decimal
-    """income - spent - saved."""
+    """income + carried_in - spent - saved - carried_out."""
+    carried_in: Decimal
+    """The rest carried from the month before (negative for a deficit)."""
+    carried_out: Decimal
+    """The rest carried to the next month."""
     savings_rate: Decimal | None
     """(income - spent) / income; None without income."""
 
@@ -115,6 +134,8 @@ class SpendingFiguresOut(BaseModel):
             spent=quantize(f.spent),
             saved=quantize(f.saved),
             rest=quantize(f.rest),
+            carried_in=quantize(f.carried_in),
+            carried_out=quantize(f.carried_out),
             savings_rate=_ratio(f.savings_rate),
         )
 
@@ -194,8 +215,11 @@ class SpendingMonthOut(BaseModel):
     """Of the 12 months before, from the first month with a line."""
     changes: SpendingMonthChangesOut
     top: list[SpendingTopOut]
+    carried: bool
+    """The month's rest is carried to the next month."""
     projected_rest: Decimal
-    """The rest once the fixed expenses still to confirm are paid (F-FIX-4)."""
+    """The rest once the fixed expenses still to confirm are paid (F-FIX-4), before it is
+    carried."""
     to_confirm: int
     progress: SpendingProgressOut
     cumulative: list[SpendingDayOut]
@@ -260,7 +284,8 @@ def month_summary(
             SpendingTopOut(category_id=t.category_id, spent=t.spent, share=_ratio(t.share))
             for t in top
         ],
-        projected_rest=quantize(projected_rest(current.rest, occurrences)),
+        carried=wanted in service.carried(db, household_id),
+        projected_rest=quantize(projected_rest(current.rest + current.carried_out, occurrences)),
         to_confirm=sum(o.status is FixedStatus.TO_CONFIRM for o in occurrences),
         cumulative=[
             SpendingDayOut(day=day, spent=quantize(total))

@@ -2,9 +2,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import {
+  carryRest,
   createLine,
   deleteLine,
   type FixedOccurrenceOut,
+  keepRest,
   type LineOut,
   replaceLine,
   type SpendingCategoryOut,
@@ -221,7 +223,7 @@ export function GridPage() {
         </Link>
       </div>
 
-      <MonthFigures month={month} />
+      <MonthFigures month={month} onWrite={attempt} />
 
       {last && (
         <p className="text-sm text-muted">
@@ -464,23 +466,53 @@ function Occurrence({
   );
 }
 
-/** The month's income (its income lines, F-INC-1), spent, saved and rest (F-DSH-4). */
-function MonthFigures({ month }: { month: string }) {
+/**
+ * The month's income (its income lines, F-INC-1), spent, saved and rest (F-DSH-4), the rest
+ * carried to the next month with one button, and what the month before carried into this one.
+ */
+function MonthFigures({
+  month,
+  onWrite,
+}: {
+  month: string;
+  /** Runs a write, saying when it fails. */
+  onWrite: (write: () => Promise<void>) => Promise<void>;
+}) {
   const { t } = useI18n();
   const s = t.spending;
+  const queryClient = useQueryClient();
   const summary = useQuery(summaryQuery(month));
   const figures = summary.data?.figures;
+  const carried = summary.data?.carried ?? false;
+  const carriedIn = figures && Number(figures.carried_in) !== 0 ? figures.carried_in : null;
+  const toggle = () =>
+    onWrite(async () => {
+      const path = { month };
+      await (carried ? keepRest : carryRest)({ path, throwOnError: true });
+      await refreshSpending(queryClient);
+    });
   const tile = "flex flex-col gap-1 rounded-lg border border-border bg-surface p-4";
+  const tiles: [key: "income" | "spent" | "saved" | "rest", label: string][] = [
+    ["income", s.income],
+    ["spent", s.spent],
+    ["saved", s.saved],
+    ["rest", s.rest],
+  ];
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-      {(
-        [
-          ["income", s.income],
-          ["spent", s.spent],
-          ["saved", s.saved],
-          ["rest", s.rest],
-        ] as const
-      ).map(([key, label]) => (
+    <div className={`grid grid-cols-2 gap-3 ${carriedIn ? "md:grid-cols-5" : "md:grid-cols-4"}`}>
+      {carriedIn && (
+        <div className={tile}>
+          <span className="text-sm text-muted">
+            {s.carry.from(monthLabel(shiftMonth(month, -1)))}
+          </span>
+          <span
+            className={`text-lg tabular-nums ${carriedIn.startsWith("-") ? "text-negative" : ""}`}
+          >
+            {formatEur(carriedIn)}
+          </span>
+        </div>
+      )}
+      {tiles.map(([key, label]) => (
         <div key={key} className={tile}>
           <span className="text-sm text-muted">{label}</span>
           <span
@@ -490,6 +522,24 @@ function MonthFigures({ month }: { month: string }) {
           >
             {figures ? formatEur(figures[key]) : "…"}
           </span>
+          {key === "rest" && figures && (
+            <>
+              {carried && (
+                <span className="text-xs text-muted">
+                  {s.carry.to(monthLabel(shiftMonth(month, 1)), formatEur(figures.carried_out))}
+                </span>
+              )}
+              {(carried || Number(figures.rest) !== 0) && (
+                <button
+                  type="button"
+                  className="self-start text-left text-xs text-accent underline"
+                  onClick={() => void toggle()}
+                >
+                  {carried ? s.carry.undo : s.carry.button}
+                </button>
+              )}
+            </>
+          )}
         </div>
       ))}
     </div>

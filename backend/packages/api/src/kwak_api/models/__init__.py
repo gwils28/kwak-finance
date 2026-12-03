@@ -19,6 +19,7 @@ from kwak_api.models.session import UserSession
 from kwak_api.models.spending import (
     FixedExpense,
     FixedSkip,
+    SpendingCarry,
     SpendingCategory,
     SpendingLine,
     SpendingLinePart,
@@ -43,6 +44,7 @@ __all__ = [
     "NextCycle",
     "RecoveryCode",
     "Role",
+    "SpendingCarry",
     "SpendingCategory",
     "SpendingLine",
     "SpendingLinePart",

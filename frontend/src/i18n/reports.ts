@@ -55,7 +55,7 @@ export const reportsEn = {
   month: "Month",
   flows: {
     title: "Money flows",
-    help: "Where the period's income, by category, went: spending, savings and what is left unallocated.",
+    help: "Where the period's income, by category, went: spending, savings and what is left unallocated (rests carried between months left out).",
     none: "No money in or out over this period.",
     hub: "Available",
     income: "Income",
@@ -141,7 +141,7 @@ export const reportsFr: typeof reportsEn = {
   month: "Mois",
   flows: {
     title: "Flux d'argent",
-    help: "Où sont allés les revenus de la période, par catégorie : dépenses, épargne et restant non alloué.",
+    help: "Où sont allés les revenus de la période, par catégorie : dépenses, épargne et restant non alloué (hors restes reportés d'un mois à l'autre).",
     none: "Aucune entrée ni sortie d'argent sur cette période.",
     hub: "Disponible",
     income: "Revenus",
