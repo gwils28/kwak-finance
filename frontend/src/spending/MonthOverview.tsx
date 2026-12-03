@@ -21,7 +21,7 @@ import {
   formatPercent,
   formatPercentSigned,
 } from "../lib/money";
-import { monthLabel, thisMonth } from "../lib/months";
+import { monthLabel, shiftMonth, thisMonth } from "../lib/months";
 import { incomeIds, isIncomeLine, negate, typedOf } from "./draft";
 import { BAR, ICON, Threshold } from "./progress";
 import {
@@ -126,8 +126,18 @@ function Figures({ summary }: { summary: SpendingMonthOut }) {
       </Tile>
       <Tile label={o.rest} value={formatEurSigned(f.rest)}>
         <p className="text-muted">{o.restHelp}</p>
-        {summary.to_confirm > 0 && (
-          <p>{o.projectedRest(formatEurSigned(summary.projected_rest))}</p>
+        {summary.carried ? (
+          // A carried month keeps 0: say where its rest went rather than a projected rest.
+          <p>
+            {t.spending.carry.to(
+              monthLabel(shiftMonth(summary.month, 1)),
+              formatEurSigned(f.carried_out),
+            )}
+          </p>
+        ) : (
+          summary.to_confirm > 0 && (
+            <p>{o.projectedRest(formatEurSigned(summary.projected_rest))}</p>
+          )
         )}
       </Tile>
       {/* What income was not spent is not a savings rate: the share actually saved stands next to it. */}

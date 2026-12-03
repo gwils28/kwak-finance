@@ -79,6 +79,8 @@ def test_a_month_against_the_one_before(owner_client: TestClient) -> None:
         "spent": "400.00",
         "saved": "400.00",
         "rest": "1200.00",
+        "carried_in": "0.00",
+        "carried_out": "0.00",
         "savings_rate": "0.8000",
     }
     assert report["previous"]["spent"] == "200.00"

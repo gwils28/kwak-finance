@@ -86,6 +86,23 @@ test("the month's figures say how spending moved and what is left", async () => 
   expect(notSpent).toHaveTextContent("Share of income not spent · 7% put in savings");
 });
 
+test("a carried month's rest says where it went, not a projected rest", async () => {
+  const summary = summaryOf(month);
+  api({
+    "GET /api/spending/month": () =>
+      Response.json({
+        ...summary,
+        carried: true,
+        figures: { ...summary.figures, rest: "0.00", carried_out: "2700.10" },
+      }),
+  });
+  render(<TestApp path="/" />);
+
+  const rest = await screen.findByRole("region", { name: "Rest" });
+  expect(rest).toHaveTextContent(/Carried to .*: \+€2,700$/);
+  expect(rest).not.toHaveTextContent("once the fixed expenses below are paid");
+});
+
 test("while the month loads, the overview shows the shape of its figures, not a bare word", async () => {
   api({ "GET /api/spending/month": () => new Promise<Response>(() => {}) as never });
   render(<TestApp path="/" />);
@@ -277,6 +294,8 @@ test("a household with nothing entered is pointed to the lines", async () => {
             spent: "0.00",
             saved: "0.00",
             rest: "0.00",
+            carried_in: "0.00",
+            carried_out: "0.00",
             savings_rate: null,
           },
         }),

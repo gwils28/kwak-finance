@@ -176,3 +176,16 @@ class SpendingTarget(UUIDPrimaryKey, Timestamps, Base):
     )
     from_month: Mapped[date] = mapped_column(Date)
     amount: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+
+
+class SpendingCarry(UUIDPrimaryKey, Timestamps, Base):
+    """F-DSH-4: the month's rest is carried to the next month."""
+
+    __tablename__ = "spending_carry"
+    __table_args__ = (
+        UniqueConstraint("household_id", "month"),
+        CheckConstraint("extract(day FROM month) = 1", name="month_start"),
+    )
+
+    household_id: Mapped[UUID] = mapped_column(ForeignKey("household.id", ondelete="CASCADE"))
+    month: Mapped[date] = mapped_column(Date)

@@ -4028,6 +4028,14 @@ export type SpendingDayOut = {
  */
 export type SpendingFiguresOut = {
     /**
+     * Carried In
+     */
+    carried_in: string;
+    /**
+     * Carried Out
+     */
+    carried_out: string;
+    /**
      * Income
      */
     income: string;
@@ -4137,6 +4145,10 @@ export type SpendingMonthChangesOut = {
  */
 export type SpendingMonthOut = {
     average: SpendingFiguresOut | null;
+    /**
+     * Carried
+     */
+    carried: boolean;
     changes: SpendingMonthChangesOut;
     /**
      * Cumulative
@@ -6499,6 +6511,66 @@ export type UpdateRetirementSettingsResponses = {
 };
 
 export type UpdateRetirementSettingsResponse = UpdateRetirementSettingsResponses[keyof UpdateRetirementSettingsResponses];
+
+export type KeepRestData = {
+    body?: never;
+    path: {
+        /**
+         * Month
+         */
+        month: string;
+    };
+    query?: never;
+    url: '/api/spending/carries/{month}';
+};
+
+export type KeepRestErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type KeepRestError = KeepRestErrors[keyof KeepRestErrors];
+
+export type KeepRestResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type KeepRestResponse = KeepRestResponses[keyof KeepRestResponses];
+
+export type CarryRestData = {
+    body?: never;
+    path: {
+        /**
+         * Month
+         */
+        month: string;
+    };
+    query?: never;
+    url: '/api/spending/carries/{month}';
+};
+
+export type CarryRestErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CarryRestError = CarryRestErrors[keyof CarryRestErrors];
+
+export type CarryRestResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type CarryRestResponse = CarryRestResponses[keyof CarryRestResponses];
 
 export type ListSpendingCategoriesData = {
     body?: never;

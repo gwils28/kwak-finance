@@ -12,11 +12,13 @@ from uuid import UUID
 
 from kwak_core.budget import Month, month_range
 from kwak_core.categories import CategoryKind
-from kwak_core.spending import MonthFigures
-from sqlalchemy import case, func, select, union_all
+from kwak_core.spending import MonthFigures, carry_rests
+from sqlalchemy import case, delete, func, select, union_all
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from kwak_api.models import (
+    SpendingCarry,
     SpendingCategory,
     SpendingLine,
     SpendingLinePart,
@@ -142,25 +144,60 @@ def counted(months: Sequence[Month], first: Month | None) -> list[Month]:
     return [m for m in months if first is not None and m >= first]
 
 
+def carried(db: Session, household_id: UUID) -> set[Month]:
+    """The months whose rest is carried to the next month."""
+    rows = db.scalars(select(SpendingCarry.month).where(SpendingCarry.household_id == household_id))
+    return {Month.of(m) for m in rows}
+
+
+def set_carried(db: Session, household_id: UUID, month: Month, on: bool) -> None:
+    if on:
+        db.execute(
+            insert(SpendingCarry)
+            .values(household_id=household_id, month=month.first_day())
+            .on_conflict_do_nothing(index_elements=["household_id", "month"])
+        )
+    else:
+        db.execute(
+            delete(SpendingCarry).where(
+                SpendingCarry.household_id == household_id,
+                SpendingCarry.month == month.first_day(),
+            )
+        )
+    db.flush()
+
+
 def figures_by_month(
     db: Session, household_id: UUID, months: Sequence[Month], kinds: dict[UUID, CategoryKind]
 ) -> dict[Month, MonthFigures]:
-    """Each month's income, spent and saved."""
+    """Each month's income, spent and saved, with the rests carried (F-DSH-4)."""
     if not months:
         return {}
-    by_category = spending_by_month(db, household_id, months[0], months[-1])
+    carries = carried(db, household_id)
+    # A month receives what the months before it carried on, as far back as they carry.
+    start, end = min(months), max(months)
+    while start.previous() in carries:
+        start = start.previous()
+    by_category = spending_by_month(db, household_id, start, end)
     totals: dict[tuple[Month, CategoryKind], Decimal] = defaultdict(Decimal)
     for (category, month), amount in by_category.items():
         if category is not None:
             totals[month, kinds[category]] += amount
-    out = {}
-    for m in months:
-        out[m] = MonthFigures(
-            totals[m, CategoryKind.INCOME],
-            totals[m, CategoryKind.EXPENSE],
-            totals[m, CategoryKind.SAVINGS],
-        )
-    return out
+    every = carry_rests(
+        [
+            (
+                m,
+                MonthFigures(
+                    totals[m, CategoryKind.INCOME],
+                    totals[m, CategoryKind.EXPENSE],
+                    totals[m, CategoryKind.SAVINGS],
+                ),
+            )
+            for m in month_range(start, end)
+        ],
+        carries,
+    )
+    return {m: every[m] for m in months}
 
 
 def kinds(db: Session, household_id: UUID) -> dict[UUID, CategoryKind]:
@@ -178,5 +215,4 @@ def average(
     if not before:
         return None
     total = sum(figures_by_month(db, household_id, before, kinds).values(), MonthFigures.zero())
-    n = Decimal(len(before))
-    return MonthFigures(total.income / n, total.spent / n, total.saved / n)
+    return total.divided_by(Decimal(len(before)))

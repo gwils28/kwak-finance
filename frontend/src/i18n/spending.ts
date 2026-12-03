@@ -22,6 +22,12 @@ export const spendingEn = {
   goToMonth: (month: string) => `Go to ${month}`,
   lastEntryMarker: "Line entered last",
   fixedLink: "Fixed expenses",
+  carry: {
+    button: "Carry to next month",
+    undo: "Undo the carry",
+    to: (month: string, amount: string) => `Carried to ${month}: ${amount}`,
+    from: (month: string) => `Carried from ${month}`,
+  },
   quick: {
     label: "Quick line",
     placeholder: "e.g. bakery 12.50 yesterday, 45 train 13/10, groceries 87.40 #home",
@@ -150,6 +156,12 @@ export const spendingFr: typeof spendingEn = {
   goToMonth: (month) => `Aller en ${month}`,
   lastEntryMarker: "Ligne saisie en dernier",
   fixedLink: "Dépenses fixes",
+  carry: {
+    button: "Reporter au mois suivant",
+    undo: "Annuler le report",
+    to: (month, amount) => `Reporté en ${month} : ${amount}`,
+    from: (month) => `Reporté de ${month}`,
+  },
   quick: {
     label: "Saisie rapide",
     placeholder: "ex. boulangerie 12,50 hier, 45 sncf 13/10, carrefour 87,40 #foyer",

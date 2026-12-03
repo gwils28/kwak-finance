@@ -66,6 +66,8 @@ const figures = (
   spent,
   saved,
   rest,
+  carried_in: "0.00",
+  carried_out: "0.00",
   savings_rate: null,
 });
 
@@ -110,6 +112,7 @@ export const summaryOf = (month: string): SpendingMonthOut => ({
     { day: `${month}-03`, spent: "99.90" },
   ],
   target_total: "50.00",
+  carried: false,
   projected_rest: "1750.10",
   to_confirm: 1,
   top: [{ category_id: "c-home", spent: "57.40", share: "0.5746" }],
