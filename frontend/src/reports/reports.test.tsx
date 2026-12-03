@@ -442,7 +442,7 @@ test("the monthly chart stacks the six largest categories, the rest as other, ea
   });
   const [head, january] = within(table).getAllByRole("row");
   expect(plain(head?.textContent ?? "")).toBe(
-    "MonthIncomeHousingGroceriesTransportChildrenHealthLeisureOther categoriesSpendingSavedRest",
+    "MonthIncomeHousingGroceriesTransportChildrenHealthLeisureOther categoriesTotal spendingSavedRest",
   );
   // Gifts (10) is the seventh: it goes into "Other categories".
   expect(plain(january?.textContent ?? "")).toBe(
@@ -474,6 +474,6 @@ test("a category with nothing this period takes no colour, and no other column w
     name: "Income, spending, savings and rest by month",
   });
   const [head, january] = within(table).getAllByRole("row");
-  expect(plain(head?.textContent ?? "")).toBe("MonthIncomeHousingSpendingSavedRest");
+  expect(plain(head?.textContent ?? "")).toBe("MonthIncomeHousingTotal spendingSavedRest");
   expect(plain(january?.textContent ?? "")).toBe("Jan 2026€3,000€50€50€0+€2,950");
 });

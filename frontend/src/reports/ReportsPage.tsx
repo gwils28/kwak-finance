@@ -409,8 +409,8 @@ const SERIES = [1, 2, 3, 4, 5, 6].map((n) => `var(--color-spend-${n})`);
 const OTHER = "var(--color-spend-other)";
 
 /**
- * F-DSH-5: each month's spending stacked by category against the income line (one axis, in
- * euros). A category keeps its colour across the months; every series is in the legend and
+ * F-DSH-5: each month's spending stacked by category, with its total and the income as lines
+ * (one axis, in euros). A category keeps its colour across the months; every series is in the legend and
  * has its column in the table.
  */
 function OverMonths({ report }: { report: SpendingReportOut }) {
@@ -430,6 +430,7 @@ function OverMonths({ report }: { report: SpendingReportOut }) {
     const point: Record<string, number | string> = {
       month: monthLabel(m.month),
       income: Number(m.income),
+      spent: Number(m.spent),
     };
     for (const r of named) point[key(r.category_id)] = amount(m, r.category_id) / 100;
     if (hasOther) point.other = otherOf(m) / 100;
@@ -479,6 +480,15 @@ function OverMonths({ report }: { report: SpendingReportOut }) {
               />
             )}
             <Line
+              dataKey="spent"
+              name={t.reports.totalSpent}
+              stroke={ACCENT}
+              strokeWidth={2}
+              strokeDasharray="5 3"
+              dot={{ r: 3, fill: ACCENT, stroke: "var(--color-surface)", strokeWidth: 2 }}
+              isAnimationActive={false}
+            />
+            <Line
               dataKey="income"
               name={t.reports.income}
               stroke={CONTEXT}
@@ -496,7 +506,7 @@ function OverMonths({ report }: { report: SpendingReportOut }) {
           t.reports.income,
           ...named.map((r) => r.name),
           ...(hasOther ? [t.reports.otherCategories] : []),
-          t.reports.spent,
+          t.reports.totalSpent,
           t.reports.saved,
           t.reports.rest,
         ]}
