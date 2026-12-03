@@ -48,8 +48,9 @@ export const reportsEn = {
   spendingChartTable: "Spending by category over the period",
   overMonths: "Month by month",
   overMonthsHelp:
-    "Each month's spending by category, the six largest of the period in colour and the rest in grey, against the income line.",
+    "Each month's spending by category, the six largest of the period in colour and the rest in grey, with the total spending line against the income line.",
   otherCategories: "Other categories",
+  totalSpent: "Total spending",
   overMonthsTable: "Income, spending, savings and rest by month",
   month: "Month",
   flows: {
@@ -133,8 +134,9 @@ export const reportsFr: typeof reportsEn = {
   spendingChartTable: "Dépenses par catégorie sur la période",
   overMonths: "Mois par mois",
   overMonthsHelp:
-    "Les dépenses de chaque mois par catégorie, les six plus grosses de la période en couleur et les autres en gris, face à la courbe des revenus.",
+    "Les dépenses de chaque mois par catégorie, les six plus grosses de la période en couleur et les autres en gris, avec la courbe du total des dépenses face à celle des revenus.",
   otherCategories: "Autres catégories",
+  totalSpent: "Total des dépenses",
   overMonthsTable: "Revenus, dépenses, épargne et reste par mois",
   month: "Mois",
   flows: {
