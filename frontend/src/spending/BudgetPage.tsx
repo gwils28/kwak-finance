@@ -30,7 +30,8 @@ import { YearView } from "./YearView";
 
 export type BudgetSearch = { view?: "year"; months?: number; year?: number };
 
-const PERIODS = [3, 6, 12, 24];
+const PERIODS = [1, 3, 6, 12, 24];
+const DEFAULT_PERIOD = 3;
 
 /** Search params of /budget, validated: anything malformed is dropped. */
 export function parseBudgetSearch(search: Record<string, unknown>): BudgetSearch {
@@ -132,7 +133,7 @@ export function BudgetPage() {
               <select
                 id={ids.period}
                 className={field}
-                value={search.months ?? 12}
+                value={search.months ?? DEFAULT_PERIOD}
                 onChange={(e) =>
                   void navigate({
                     search: (prev) => ({ ...prev, months: Number(e.target.value) }),
@@ -141,7 +142,7 @@ export function BudgetPage() {
               >
                 {PERIODS.map((n) => (
                   <option key={n} value={n}>
-                    {b.lastMonths(n)}
+                    {n === 1 ? b.lastMonth : b.lastMonths(n)}
                   </option>
                 ))}
               </select>
@@ -152,7 +153,10 @@ export function BudgetPage() {
       {search.view === "year" ? (
         <YearView year={search.year ?? thisYear} />
       ) : (
-        <Matrix first={shiftMonth(current, -((search.months ?? 12) - 1))} last={current} />
+        <Matrix
+          first={shiftMonth(current, -((search.months ?? DEFAULT_PERIOD) - 1))}
+          last={current}
+        />
       )}
     </div>
   );

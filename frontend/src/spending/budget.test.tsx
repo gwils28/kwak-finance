@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import type { SpendingMatrixOut, SpendingYearOut } from "../api/generated";
-import { monthLabel, thisMonth } from "../lib/months";
+import { monthLabel, shiftMonth, thisMonth } from "../lib/months";
 import { fakeApi, owner } from "../test/fakeApi";
 import { TestApp } from "../test/TestApp";
 import { groceries, salaries, savingsCategory, spendingCategories } from "./fixtures";
@@ -163,6 +163,25 @@ test("the matrix shows each category's month against its target, coloured and sa
     "date",
   );
   expect(table.querySelectorAll("[aria-current]")).toHaveLength(1);
+});
+
+test("the period defaults to the last 3 months and offers the last month alone", async () => {
+  const asked: string[] = [];
+  api({
+    "GET /api/spending/matrix": (_body, url) => {
+      asked.push(`${url.searchParams.get("first")}..${url.searchParams.get("last")}`);
+      return Response.json(matrix);
+    },
+  });
+  render(<TestApp path="/budget" />);
+
+  const period = await screen.findByRole("combobox", { name: "Period" });
+  expect(period).toHaveDisplayValue("Last 3 months");
+  await screen.findByRole("table", { name: "Spending by category and month" });
+  expect(asked.at(-1)).toBe(`${shiftMonth(current, -2)}..${current}`);
+
+  await userEvent.setup().selectOptions(period, "Last month");
+  await vi.waitFor(() => expect(asked.at(-1)).toBe(`${current}..${current}`));
 });
 
 test("a month judged against another target than today's says which one", async () => {
