@@ -1917,10 +1917,12 @@
       "BudgetStatus": {
         "enum": [
           "under",
+          "far_under",
           "on",
           "over",
           "far_over",
           "ahead",
+          "far_ahead",
           "behind",
           "far_behind",
           "none"

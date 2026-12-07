@@ -89,6 +89,16 @@ def test_the_year_is_on_target_within_5_euros_for_each_month_with_a_target() -> 
         assert line.status is status
 
 
+def test_only_a_settled_year_is_far_under_its_targets() -> None:
+    targets = {GROCERIES: [(m(1, 2025), D("1000.00"))]}
+    spending = {(GROCERIES, m(1, 2025)): D("4799.99")}  # 12 000, far under below 4 800
+    (line,) = year_lines(2025, TODAY, [GROCERIES], targets, spending, settled=True)
+    assert line.status is BudgetStatus.FAR_UNDER
+    (line,) = year_lines(2025, TODAY, [GROCERIES], targets, spending)
+    assert line.status is BudgetStatus.UNDER
+    assert (line.above, line.below) == (1, 11)
+
+
 def test_the_year_allows_10_euros_for_each_month_with_a_target() -> None:
     targets = {GROCERIES: [(m(2), D("100.00"))]}  # February and March: 200, critical past 320
     for spent, status in (("320.00", BudgetStatus.OVER), ("320.01", BudgetStatus.FAR_OVER)):

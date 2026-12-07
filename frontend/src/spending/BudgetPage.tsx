@@ -65,6 +65,8 @@ export const LOOK: Record<BudgetStatus, string> = {
   on: "bg-budget-on-bg text-budget-on-fg",
   over: "bg-budget-over-bg text-budget-over-fg",
   behind: "bg-budget-over-bg text-budget-over-fg",
+  far_under: "bg-budget-best-bg text-budget-best-fg",
+  far_ahead: "bg-budget-best-bg text-budget-best-fg",
   far_over: "bg-budget-critical-bg text-budget-critical-fg",
   far_behind: "bg-budget-critical-bg text-budget-critical-fg",
   none: "",

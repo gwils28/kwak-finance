@@ -424,6 +424,9 @@ def spending_matrix(
     expenses, savings = _sections(categories)
     by_category = service.spending_by_month(db, household_id, start, end)
     targets = service.targets(db, household_id)
+    start_of_data = service.first_month(db, household_id)
+    settled = service.counted(months, start_of_data)
+    running = Month.of(now.date())
     matrix = build_matrix(
         expenses,
         targets,
@@ -431,6 +434,7 @@ def spending_matrix(
         months,
         DEFAULT_BAND,
         savings=savings,
+        unsettled={m for m in months if m >= running or m not in settled},
     )
     # An income target is a minimum, judged as a savings objective (F-BUD-11).
     income = build_matrix(
@@ -445,7 +449,7 @@ def spending_matrix(
     figures = service.figures_by_month(db, household_id, months, kinds)
 
     # The average of this year's completed months (F-BUD-12).
-    averaged = completed_months(now.date(), service.first_month(db, household_id))
+    averaged = completed_months(now.date(), start_of_data)
     in_year = (
         service.spending_by_month(db, household_id, averaged[0], averaged[-1]) if averaged else {}
     )
@@ -539,6 +543,10 @@ def spending_year(
     targets = service.targets(db, household_id)
     by_category = service.spending_by_month(db, household_id, Month(wanted, 1), Month(wanted, 12))
     to_date = months_to_date(wanted, today)
+    start_of_data = service.first_month(db, household_id)
+    settled = (
+        wanted < today.year and start_of_data is not None and start_of_data <= Month(wanted, 1)
+    )
 
     def lines(kind: CategoryKind) -> list[SpendingYearLineOut]:
         ids = [c.id for c in categories if c.kind is kind]
@@ -551,6 +559,7 @@ def spending_year(
                 targets,
                 by_category,
                 minimum=kind is not CategoryKind.EXPENSE,
+                settled=settled,
             )
         ]
 

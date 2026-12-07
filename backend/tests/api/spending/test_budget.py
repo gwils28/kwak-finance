@@ -209,6 +209,26 @@ def test_an_income_target_is_a_minimum_like_a_savings_objective(owner_client: Te
     assert (line["above"], line["on"], line["below"]) == (1, 2, 0)
 
 
+def test_only_completed_months_with_data_are_far_under(owner_client: TestClient) -> None:
+    _line(owner_client, "Groceries", "-10.00", "2026-08-10")
+    _target(owner_client, "Housing", "2025-01", "1400.00")
+    matrix = _get(owner_client, "/matrix", first="2026-07", last="2026-10")
+    housing = next(r for r in matrix["rows"] if r["name"] == "Housing")
+    # July is before the first line, October is running.
+    assert [c["status"] for c in housing["cells"]] == ["under", "far_under", "far_under", "under"]
+    assert housing["average"]["status"] == "far_under"
+    for year in ("2025", "2026"):  # a year before the first line, then the running one
+        lines = _get(owner_client, "/year", year=year)["expenses"]
+        assert next(r for r in lines if r["name"] == "Housing")["status"] == "under"
+
+
+def test_a_past_year_with_data_can_be_far_under(owner_client: TestClient) -> None:
+    _line(owner_client, "Groceries", "-10.00", "2025-01-10")
+    _target(owner_client, "Housing", "2025-01", "1400.00")
+    lines = _get(owner_client, "/year", year="2025")["expenses"]
+    assert next(r for r in lines if r["name"] == "Housing")["status"] == "far_under"
+
+
 def test_the_matrix_gives_the_year_s_monthly_average(owner_client: TestClient) -> None:
     _line(owner_client, "Groceries", "-100.00", "2025-12-10")  # another year
     _line(owner_client, "Groceries", "-2700.00", "2026-02-10")

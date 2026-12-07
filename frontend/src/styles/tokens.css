@@ -74,6 +74,8 @@
   --color-budget-over-fg: var(--color-secondary-900);
   --color-budget-critical-bg: var(--color-terracotta-300);
   --color-budget-critical-fg: var(--color-terracotta-900);
+  --color-budget-best-bg: var(--color-primary-900);
+  --color-budget-best-fg: var(--color-primary-100);
 
   /* Charts: one accent hue for the subject, a grey for context (emphasis form). Pairs checked
      with the dataviz validator: CVD dE 14.2, normal 17.5 light; the light grey is under 3:1,
@@ -217,6 +219,9 @@
     --color-budget-over-fg: var(--color-secondary-200);
     --color-budget-critical-bg: var(--color-terracotta-700);
     --color-budget-critical-fg: var(--color-terracotta-100);
+    /* primary-900 is the dark theme's plain green: the far step is a bright one instead. */
+    --color-budget-best-bg: var(--color-primary-400);
+    --color-budget-best-fg: var(--color-neutral-900);
 
     /* CVD dE 16.6, normal 20.7 on the dark surface. */
     --color-chart-accent: var(--color-primary-500);

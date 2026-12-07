@@ -252,6 +252,30 @@ test("without a completed month this year the average is empty", async () => {
   expect(screen.getByText(/No completed month this year yet/)).toBeVisible();
 });
 
+test.each([
+  ["en", "well under target", "well ahead of objective"],
+  ["fr", "très en dessous de la cible", "très en avance sur la cible"],
+] as const)(
+  "a month far on the right side of its target stands out (%s)",
+  async (language, under, ahead) => {
+    api({
+      "GET /api/auth/me": () => Response.json({ ...owner, language }),
+      "GET /api/spending/matrix": () =>
+        Response.json({
+          ...matrix,
+          rows: [{ ...matrix.rows[0], cells: [cell("90.00", "500.00", "far_under", "-410.00")] }],
+          income: [{ ...matrix.income[0], cells: [cell("90.00", "50.00", "far_ahead", "40.00")] }],
+        }),
+    });
+    render(<TestApp path="/budget" language={language} />);
+
+    for (const words of [under, ahead]) {
+      const link = await screen.findByRole("link", { name: new RegExp(words) });
+      expect(link.closest("td")).toHaveClass("bg-budget-best-bg");
+    }
+  },
+);
+
 test("the period defaults to the last 3 months and offers the last month alone", async () => {
   const asked: string[] = [];
   api({

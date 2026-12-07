@@ -39,16 +39,18 @@ export const spendingBudgetEn = {
   monthTarget: (amount: string) => `target ${amount}`,
   status: {
     under: "under target",
+    far_under: "well under target",
     on: "on target",
     over: "over target",
     far_over: "well over target",
     ahead: "ahead of objective",
+    far_ahead: "well ahead of objective",
     behind: "behind objective",
     far_behind: "well behind objective",
     none: "no target",
   },
   legend:
-    "Grey: on target, within 5 % plus €5 either way. Beyond that, spending is green under the target and burnt orange over it; income and savings, the other way round, are green above it and burnt orange below it. Terracotta: on the wrong side by more than half the target plus €10. No colour: no target that month.",
+    "Grey: on target, within 5 % plus €5 either way. Beyond that, spending is green under the target and burnt orange over it; income and savings, the other way round, are green above it and burnt orange below it. Terracotta: on the wrong side by more than half the target plus €10. Deep green (bright in the dark theme): on the right side by more than half the target plus €10 for income and savings, plus €100 for the spending of a completed month. No colour: no target that month.",
   editor: {
     title: (name: string) => `Monthly target of ${name}`,
     objectiveTitle: (name: string) => `Monthly savings objective of ${name}`,
@@ -123,16 +125,18 @@ export const spendingBudgetFr: typeof spendingBudgetEn = {
   monthTarget: (amount) => `cible ${amount}`,
   status: {
     under: "sous la cible",
+    far_under: "très en dessous de la cible",
     on: "dans la cible",
     over: "au-dessus de la cible",
     far_over: "très au-dessus de la cible",
     ahead: "en avance sur la cible",
+    far_ahead: "très en avance sur la cible",
     behind: "en retard sur la cible",
     far_behind: "très en retard sur la cible",
     none: "pas de cible",
   },
   legend:
-    "Gris : dans la cible, à 5 % + 5 € près. Au-delà, les dépenses sont vertes sous la cible et orange brûlé au-dessus ; à l'inverse, les revenus et l'épargne sont verts au-dessus et orange brûlé en dessous. Terre cuite : du mauvais côté de plus de la moitié de la cible + 10 €. Sans couleur : pas de cible ce mois-là.",
+    "Gris : dans la cible, à 5 % + 5 € près. Au-delà, les dépenses sont vertes sous la cible et orange brûlé au-dessus ; à l'inverse, les revenus et l'épargne sont verts au-dessus et orange brûlé en dessous. Terre cuite : du mauvais côté de plus de la moitié de la cible + 10 €. Vert foncé (vif en thème sombre) : du bon côté de plus de la moitié de la cible + 10 € pour les revenus et l'épargne, + 100 € pour les dépenses d'un mois terminé. Sans couleur : pas de cible ce mois-là.",
   editor: {
     title: (name) => `Cible mensuelle de ${name}`,
     objectiveTitle: (name) => `Cible d'épargne mensuelle de ${name}`,
