@@ -171,7 +171,6 @@ export const API_MESSAGES_FR: Record<string, string> = {
     "un objectif a besoin d'une échéance, sauf s'il est permanent",
   "a goal closes from a month between its start and the next":
     "un objectif se clôt à partir d'un mois entre son début et le suivant",
-  "an income category has no target": "une catégorie de revenus n'a pas de cible",
   "a fixed expense is spent or put aside: not an income category":
     "une dépense fixe est dépensée ou mise de côté : pas une catégorie de revenus",
 };

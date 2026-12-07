@@ -11,6 +11,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from kwak_core.budget import (
+    CRITICAL_BAND,
     DEFAULT_BAND,
     BudgetStatus,
     Month,
@@ -20,8 +21,8 @@ from kwak_core.budget import (
 )
 
 ZERO = Decimal(0)
-_ABOVE = {BudgetStatus.OVER, BudgetStatus.AHEAD}
-_BELOW = {BudgetStatus.UNDER, BudgetStatus.BEHIND}
+_ABOVE = {BudgetStatus.OVER, BudgetStatus.FAR_OVER, BudgetStatus.AHEAD}
+_BELOW = {BudgetStatus.UNDER, BudgetStatus.BEHIND, BudgetStatus.FAR_BEHIND}
 
 
 @dataclass(frozen=True)
@@ -61,7 +62,7 @@ def year_lines(
     *,
     minimum: bool = False,
 ) -> list[YearLine]:
-    """One line per category; `spending` is positive (saved, for savings `minimum` objectives)."""
+    """One line per category; `spending` is positive (saved or received, for `minimum` targets)."""
     to_date = months_to_date(year, today)
     completed = [m for m in to_date if m < Month.of(today)]
     lines = []
@@ -74,7 +75,11 @@ def year_lines(
         ratio = gap / target_to_date if gap is not None and target_to_date else None
         statuses = [
             budget_status(
-                spending.get((category, m), ZERO), target_for(history, m), band, minimum=minimum
+                spending.get((category, m), ZERO),
+                target_for(history, m),
+                band,
+                minimum=minimum,
+                critical=CRITICAL_BAND,
             )
             for m in completed
         ]
@@ -86,7 +91,7 @@ def year_lines(
                 spent,
                 gap,
                 ratio,
-                budget_status(spent, target_to_date, band, minimum=minimum),
+                budget_status(spent, target_to_date, band, minimum=minimum, critical=CRITICAL_BAND),
                 sum(s in _ABOVE for s in statuses),
                 sum(s is BudgetStatus.ON for s in statuses),
                 sum(s in _BELOW for s in statuses),

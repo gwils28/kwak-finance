@@ -69,7 +69,7 @@ class SpendingTargetIn(BaseModel):
 
 @router.get("/targets")
 def list_targets(user_session: CurrentSession, db: Db) -> list[SpendingTargetOut]:
-    """Each category's targets (objectives for savings), by the month they start."""
+    """Each category's targets (minimums for savings and income), by the month they start."""
     return [
         SpendingTargetOut(category_id=category, from_month=str(month), amount=amount)
         for category, history in service.targets(db, user_session.user.household_id).items()
@@ -81,10 +81,8 @@ def list_targets(user_session: CurrentSession, db: Db) -> list[SpendingTargetOut
 def set_target(
     category_id: UUID, month: str, body: SpendingTargetIn, user_session: CurrentSession, db: Db
 ) -> SpendingTargetOut:
-    """From `month` on, until the next change (F-BUD-1); an income category has none."""
+    """From `month` on, until the next change (F-BUD-1, 9, 11)."""
     category = _category(db, user_session, category_id)
-    if category.kind is CategoryKind.INCOME:
-        raise _unprocessable("an income category has no target")
     wanted = _month(month)
     service.set_target(db, category, wanted, body.amount)
     return SpendingTargetOut(category_id=category.id, from_month=str(wanted), amount=body.amount)
@@ -373,7 +371,7 @@ class SpendingMatrixOut(BaseModel):
     savings: list[SpendingMatrixRowOut]
     savings_total: SpendingMatrixRowOut
     income: list[SpendingMatrixRowOut]
-    """What each income category received; they have no target."""
+    """What each income category received, against its minimum (F-BUD-11)."""
     income_total: SpendingMatrixRowOut
     figures: list[SpendingFiguresOut]
     """Each month's income, spent, saved and rest."""
@@ -397,15 +395,24 @@ def spending_matrix(
     categories = spending.categories(db, household_id)
     expenses, savings = _sections(categories)
     by_category = service.spending_by_month(db, household_id, start, end)
+    targets = service.targets(db, household_id)
     matrix = build_matrix(
         expenses,
-        service.targets(db, household_id),
+        targets,
         by_category,
         months,
         DEFAULT_BAND,
         savings=savings,
     )
-    income = build_matrix(_section(categories, CategoryKind.INCOME), {}, by_category, months)
+    # An income target is a minimum, judged as a savings objective (F-BUD-11).
+    income = build_matrix(
+        (),
+        targets,
+        by_category,
+        months,
+        DEFAULT_BAND,
+        savings=_section(categories, CategoryKind.INCOME),
+    )
     figures = service.figures_by_month(db, household_id, months, {c.id: c.kind for c in categories})
     return SpendingMatrixOut(
         months=[str(m) for m in months],
@@ -413,8 +420,8 @@ def spending_matrix(
         total=SpendingMatrixRowOut.of(matrix.total),
         savings=[SpendingMatrixRowOut.of(r) for r in matrix.savings],
         savings_total=SpendingMatrixRowOut.of(matrix.savings_total),
-        income=[SpendingMatrixRowOut.of(r) for r in income.rows],
-        income_total=SpendingMatrixRowOut.of(income.total),
+        income=[SpendingMatrixRowOut.of(r) for r in income.savings],
+        income_total=SpendingMatrixRowOut.of(income.savings_total),
         figures=[SpendingFiguresOut.of(figures[m]) for m in months],
     )
 
@@ -434,7 +441,7 @@ class SpendingYearLineOut(BaseModel):
     gap_ratio: Decimal | None
     status: BudgetStatus
     above: int
-    """Completed months above their target (ahead, for an objective)."""
+    """Completed months above their target (ahead, for a minimum)."""
     on: int
     below: int
 
@@ -446,7 +453,6 @@ class SpendingYearOut(BaseModel):
     expenses: list[SpendingYearLineOut]
     savings: list[SpendingYearLineOut]
     income: list[SpendingYearLineOut]
-    """Without targets."""
     totals: SpendingFiguresOut
 
 
@@ -494,7 +500,7 @@ def spending_year(
                 ids,
                 targets,
                 by_category,
-                minimum=kind is CategoryKind.SAVINGS,
+                minimum=kind is not CategoryKind.EXPENSE,
             )
         ]
 

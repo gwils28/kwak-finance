@@ -302,7 +302,7 @@ def test_an_income_line_is_an_inflow_never_mixed_with_spending(
     assert figures["figures"]["income"] == "2600.00"
 
 
-def test_an_income_category_can_be_added_but_has_no_target_nor_fixed_expense(
+def test_an_income_category_can_be_added_with_a_target_but_no_fixed_expense(
     owner_client: TestClient,
 ) -> None:
     created = _post(owner_client, "/categories", {"name": "Rent received", "kind": "income"})
@@ -313,7 +313,7 @@ def test_an_income_category_can_be_added_but_has_no_target_nor_fixed_expense(
         json={"amount": "100.00"},
         headers=csrf(owner_client),
     )
-    assert target.status_code == 422
+    assert target.status_code == 200
     fixed = {
         "label": "Rent",
         "category_id": category,

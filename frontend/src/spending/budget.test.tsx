@@ -152,10 +152,10 @@ test("the matrix shows each category's month against its target, coloured and sa
   expect(link).toHaveAccessibleName(/over target/);
   expect(link).toHaveAttribute("href", `/spending?month=${current}&category=${groceries.id}`);
   expect(within(table).getByRole("row", { name: /^Rest/ })).toHaveTextContent("+€2,740");
-  // An income category is shown, without a target to set.
+  // An income category takes a target too; without one it has no colour.
   const salary = within(table).getByRole("row", { name: /^Salaries/ });
   expect(salary).toHaveTextContent("€3,000");
-  expect(within(salary).queryByRole("button")).toBeNull();
+  expect(within(salary).getByRole("button", { name: "Target of Salaries" })).toBeVisible();
   expect(within(table).getByRole("row", { name: /^Total received/ })).toHaveTextContent("€3,000");
   // The table opens on the current month, marked.
   expect(within(table).getByRole("columnheader", { name: monthLabel(current) })).toHaveAttribute(
@@ -164,6 +164,32 @@ test("the matrix shows each category's month against its target, coloured and sa
   );
   expect(table.querySelectorAll("[aria-current]")).toHaveLength(1);
 });
+
+test.each([
+  ["en", "well over target", "well behind objective"],
+  ["fr", "très au-dessus de la cible", "très en retard sur la cible"],
+] as const)(
+  "a month far on the wrong side of its target is critical (%s)",
+  async (language, over, behind) => {
+    api({
+      "GET /api/auth/me": () => Response.json({ ...owner, language }),
+      "GET /api/spending/matrix": () =>
+        Response.json({
+          ...matrix,
+          rows: [{ ...matrix.rows[0], cells: [cell("90.00", "50.00", "far_over", "40.00")] }],
+          income: [
+            { ...matrix.income[0], cells: [cell("10.00", "50.00", "far_behind", "-40.00")] },
+          ],
+        }),
+    });
+    render(<TestApp path="/budget" language={language} />);
+
+    for (const words of [over, behind]) {
+      const link = await screen.findByRole("link", { name: new RegExp(words) });
+      expect(link.closest("td")).toHaveClass("bg-budget-critical-bg");
+    }
+  },
+);
 
 test("the period defaults to the last 3 months and offers the last month alone", async () => {
   const asked: string[] = [];
@@ -223,6 +249,71 @@ test("a target is set from a month on", async () => {
     ).toEqual({ amount: "65.50" }),
   );
   expect(await screen.findByText("Target saved.")).toBeVisible();
+});
+
+test("an income target is a minimum: green above it, set like the others", async () => {
+  const calls = api({
+    "GET /api/spending/matrix": () =>
+      Response.json({
+        ...matrix,
+        income: [
+          {
+            ...matrix.income[0],
+            target: "2500.00",
+            cells: [cell("3000.00", "2500.00", "ahead", "500.00")],
+          },
+        ],
+      }),
+    [`PUT /api/spending/targets/${salaries.id}/${current}`]: (body) =>
+      Response.json({ category_id: salaries.id, from_month: current, ...(body as object) }),
+  });
+  render(<TestApp path="/budget" />);
+
+  const link = await screen.findByRole("link", { name: /Salaries, .*: open its lines/ });
+  expect(link).toHaveAccessibleName(/ahead of objective/);
+  expect(link.closest("td")).toHaveClass("bg-budget-under-bg");
+
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Target of Salaries" }));
+  const form = screen.getByRole("form", { name: "Monthly income target of Salaries" });
+  const amount = within(form).getByLabelText("Amount per month");
+  await user.clear(amount);
+  await user.type(amount, "2800");
+  await user.click(within(form).getByRole("button", { name: "Save" }));
+  await vi.waitFor(() =>
+    expect(
+      calls.find((c) => c.route === `PUT /api/spending/targets/${salaries.id}/${current}`)?.body,
+    ).toEqual({ amount: "2800.00" }),
+  );
+});
+
+test("the year judges an income category against its target", async () => {
+  api({
+    "GET /api/spending/year": () =>
+      Response.json({
+        ...year,
+        income: [
+          {
+            ...year.income[0],
+            target_to_date: "5000.00",
+            target_full: "30000.00",
+            gap: "1000.00",
+            gap_ratio: "0.2000",
+            status: "ahead",
+            above: 1,
+          },
+        ],
+      }),
+  });
+  render(<TestApp path="/budget?view=year&year=2026" />);
+
+  const row = await screen.findByRole("row", { name: /^Salaries/ });
+  expect(row).toHaveTextContent("€5,000");
+  expect(row).toHaveTextContent("+€1,000 · +20%");
+  expect(row).toHaveTextContent("ahead of objective");
+  expect(row).toHaveTextContent("1 · 0 · 0");
+  expect(row).toHaveTextContent("€30,000");
+  expect(screen.getByRole("columnheader", { name: "Received to date" })).toBeVisible();
 });
 
 test("a target set from a past month says which months take it", async () => {

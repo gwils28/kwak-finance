@@ -19,7 +19,7 @@ export function YearView({ year }: { year: number }) {
   const data = query.data;
   const lastMonth = data.months.at(-1);
 
-  const head = (savings: boolean) => (
+  const head = (amount: string, counts: string) => (
     <tr className="text-left text-muted">
       <th scope="col" className="px-3 py-2 font-medium">
         {b.category}
@@ -28,7 +28,7 @@ export function YearView({ year }: { year: number }) {
         {y.toDate}
       </th>
       <th scope="col" className="px-2 py-2 text-right font-medium">
-        {savings ? y.savedToDate : y.spentToDate}
+        {amount}
       </th>
       <th scope="col" className="px-2 py-2 text-right font-medium">
         {y.gap}
@@ -37,7 +37,7 @@ export function YearView({ year }: { year: number }) {
         {y.status}
       </th>
       <th scope="col" className="px-2 py-2 text-right font-medium">
-        {savings ? y.savingsMonthsCount : y.monthsCount}
+        {counts}
       </th>
       <th scope="col" className="px-2 py-2 text-right font-medium">
         {y.fullYear}
@@ -92,7 +92,7 @@ export function YearView({ year }: { year: number }) {
       </section>
       <div className="overflow-x-auto rounded-lg border border-border bg-surface">
         <table className="w-full min-w-[48rem] text-sm" aria-label={y.caption(year)}>
-          <thead>{head(false)}</thead>
+          <thead>{head(y.spentToDate, y.monthsCount)}</thead>
           <tbody>
             <tr>
               <th
@@ -114,7 +114,7 @@ export function YearView({ year }: { year: number }) {
                   {b.savings}
                 </th>
               </tr>
-              {head(true)}
+              {head(y.savedToDate, y.minimumMonthsCount)}
               {data.savings.map(line)}
             </tbody>
           )}
@@ -128,29 +128,8 @@ export function YearView({ year }: { year: number }) {
                   {b.income}
                 </th>
               </tr>
-              <tr className="text-left text-muted">
-                <th scope="col" className="px-3 py-2 font-medium">
-                  {b.category}
-                </th>
-                <td />
-                <th scope="col" className="px-2 py-2 text-right font-medium">
-                  {y.receivedToDate}
-                </th>
-                <td colSpan={4} />
-              </tr>
-              {/* Income categories have no target: what they received, nothing to judge. */}
-              {data.income.map((l) => (
-                <tr key={l.category_id} className="border-t border-border">
-                  <th scope="row" className="px-3 py-2 text-left font-medium">
-                    {l.name}
-                  </th>
-                  <td />
-                  <td className="tabular px-2 py-2 text-right">
-                    {formatEurWhole(l.spent_to_date)}
-                  </td>
-                  <td colSpan={4} />
-                </tr>
-              ))}
+              {head(y.receivedToDate, y.minimumMonthsCount)}
+              {data.income.map(line)}
             </tbody>
           )}
         </table>

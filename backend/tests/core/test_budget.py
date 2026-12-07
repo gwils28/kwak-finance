@@ -5,6 +5,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 from kwak_core.budget import (
+    CRITICAL_BAND,
     BudgetStatus,
     Month,
     budget_status,
@@ -57,6 +58,33 @@ def test_status_uses_a_5_percent_band(spent: str, target: str | None, status: Bu
 def test_an_objective_is_a_minimum(saved: str, objective: str | None, status: BudgetStatus) -> None:
     target = None if objective is None else D(objective)
     assert budget_status(D(saved), target, minimum=True) is status
+
+
+@pytest.mark.parametrize(
+    ("amount", "target", "minimum", "status"),
+    [
+        ("125.00", "100", False, BudgetStatus.OVER),
+        ("125.01", "100", False, BudgetStatus.FAR_OVER),
+        ("0", "100", False, BudgetStatus.UNDER),
+        ("1", "0", False, BudgetStatus.FAR_OVER),
+        ("75.00", "100", True, BudgetStatus.BEHIND),
+        ("74.99", "100", True, BudgetStatus.FAR_BEHIND),
+        ("200", "100", True, BudgetStatus.AHEAD),
+        ("-1", "0", True, BudgetStatus.FAR_BEHIND),
+        ("50", None, True, BudgetStatus.NONE),
+    ],
+)
+def test_the_wrong_side_of_a_target_is_critical_beyond_25_percent(
+    amount: str, target: str | None, minimum: bool, status: BudgetStatus
+) -> None:
+    wanted = None if target is None else D(target)
+    assert budget_status(D(amount), wanted, critical=CRITICAL_BAND, minimum=minimum) is status
+
+
+def test_without_a_critical_band_nothing_is_critical() -> None:
+    # The goals' statuses (F-GOAL-4) have no critical step.
+    assert budget_status(D("10"), D("100"), minimum=True) is BudgetStatus.BEHIND
+    assert budget_status(D("500"), D("100")) is BudgetStatus.OVER
 
 
 def test_the_band_is_a_setting() -> None:
@@ -183,7 +211,10 @@ def test_savings_have_their_own_section_and_total_apart_from_spending() -> None:
     assert (total.cells[0].spent, total.target) == (D("350"), D("400"))
     assert total.cells[0].status is BudgetStatus.BEHIND
     livret, pea = matrix.savings[1], matrix.savings[2]
-    assert (livret.cells[0].status, pea.cells[0].status) == (BudgetStatus.BEHIND, BudgetStatus.ON)
+    assert (livret.cells[0].status, pea.cells[0].status) == (
+        BudgetStatus.FAR_BEHIND,
+        BudgetStatus.ON,
+    )
 
 
 def test_without_savings_categories_the_savings_section_is_empty() -> None:

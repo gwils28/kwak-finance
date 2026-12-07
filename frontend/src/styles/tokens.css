@@ -48,6 +48,12 @@
   --color-danger-500: oklch(63.7% 0.237 25.331);
   --color-danger-700: oklch(44.4% 0.177 26.899);
 
+  /* Terracotta: the secondary hue carried towards red, for what is beyond burnt orange. */
+  --color-terracotta-100: rgb(250 222 206);
+  --color-terracotta-300: rgb(229 160 128);
+  --color-terracotta-700: rgb(150 66 36);
+  --color-terracotta-900: rgb(66 26 8);
+
   /* Semantic tokens (light). Overridden for dark below. */
   --color-bg: var(--color-neutral-50);
   --color-surface: #fff;
@@ -66,6 +72,8 @@
   --color-budget-on-fg: var(--color-neutral-700);
   --color-budget-over-bg: var(--color-secondary-200);
   --color-budget-over-fg: var(--color-secondary-900);
+  --color-budget-critical-bg: var(--color-terracotta-300);
+  --color-budget-critical-fg: var(--color-terracotta-900);
 
   /* Charts: one accent hue for the subject, a grey for context (emphasis form). Pairs checked
      with the dataviz validator: CVD dE 14.2, normal 17.5 light; the light grey is under 3:1,
@@ -207,6 +215,8 @@
     --color-budget-on-fg: var(--color-neutral-200);
     --color-budget-over-bg: var(--color-secondary-900);
     --color-budget-over-fg: var(--color-secondary-200);
+    --color-budget-critical-bg: var(--color-terracotta-700);
+    --color-budget-critical-fg: var(--color-terracotta-100);
 
     /* CVD dE 16.6, normal 20.7 on the dark surface. */
     --color-chart-accent: var(--color-primary-500);

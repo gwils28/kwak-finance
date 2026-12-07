@@ -185,6 +185,30 @@ def test_the_matrix_by_month_with_savings_and_totals(owner_client: TestClient) -
     assert [c["spent"] for c in matrix["income_total"]["cells"]] == ["0.00", "2000.00"]
 
 
+def test_an_income_target_is_a_minimum_like_a_savings_objective(owner_client: TestClient) -> None:
+    _income(owner_client, "2026-07", "2101.00")
+    _income(owner_client, "2026-08", "2100.00")
+    _income(owner_client, "2026-09", "1900.00")
+    _income(owner_client, "2026-10", "1899.00")
+    assert _target(owner_client, "Salaries", "2026-07", "2000.00").status_code == 200
+    matrix = _get(owner_client, "/matrix", first="2026-06", last="2026-10")
+    salaries = next(r for r in matrix["income"] if r["name"] == "Salaries")
+    expected = ["none", "ahead", "on", "on", "behind"]
+    assert salaries["target"] == "2000.00"
+    assert salaries["cells"][1]["gap"] == "101.00"
+    assert [c["status"] for c in salaries["cells"]] == expected
+    assert [c["status"] for c in matrix["income_total"]["cells"]] == expected
+    # The spending and the savings are not judged by it.
+    assert matrix["total"]["target"] is None
+    assert matrix["savings_total"]["target"] is None
+
+    year = _get(owner_client, "/year", year="2026")
+    line = next(r for r in year["income"] if r["name"] == "Salaries")
+    assert (line["target_to_date"], line["target_full"]) == ("8000.00", "12000.00")
+    assert (line["spent_to_date"], line["status"]) == ("8000.00", "on")
+    assert (line["above"], line["on"], line["below"]) == (1, 2, 0)
+
+
 def test_the_matrix_period_is_checked(owner_client: TestClient) -> None:
     response = owner_client.get(
         "/api/spending/matrix", params={"first": "2026-10", "last": "2026-09"}
