@@ -5,7 +5,7 @@ categories (F-BUD-9) have their own section: what they received, against a minim
 """
 
 import enum
-from collections.abc import Mapping, Sequence
+from collections.abc import Container, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -14,9 +14,10 @@ from uuid import UUID
 DEFAULT_BAND = Decimal("0.05")
 BAND_FLOOR = Decimal(5)
 """Euros a month added to the band around a budget target (F-BUD-6)."""
-CRITICAL_SHARE, CRITICAL_FLOOR = Decimal("0.5"), Decimal(10)
-"""On the wrong side of a target, a gap beyond this share of it plus this amount of euros a
-month is critical (F-BUD-6): a small target is never critical for a few euros."""
+FAR_SHARE, FAR_FLOOR, SAVING_FLOOR = Decimal("0.5"), Decimal(10), Decimal(100)
+"""A gap beyond this share of the target plus FAR_FLOOR euros a month is far from it (F-BUD-6):
+a few euros on a small target never are. Spending under its target takes SAVING_FLOOR instead,
+which no target of 200 euros or less can reach."""
 
 
 @dataclass(frozen=True, order=True)
@@ -68,16 +69,16 @@ def target_for(history: Sequence[tuple[Month, Decimal | None]], month: Month) ->
 
 class BudgetStatus(enum.StrEnum):
     UNDER = "under"
+    FAR_UNDER = "far_under"
     ON = "on"
     OVER = "over"
     FAR_OVER = "far_over"
-    """Over the target by a critical gap."""
     AHEAD = "ahead"
     """Saved or received more than the minimum, beyond the band (F-BUD-9, 11)."""
+    FAR_AHEAD = "far_ahead"
     BEHIND = "behind"
     """Saved or received less than the minimum, beyond the band."""
     FAR_BEHIND = "far_behind"
-    """Less than the minimum by a critical gap."""
     NONE = "none"
     """No target to compare with."""
 
@@ -89,13 +90,15 @@ def budget_status(
     *,
     minimum: bool = False,
     months: int = 0,
+    settled: bool = True,
 ) -> BudgetStatus:
     """Under or over when the gap exceeds `band` (a share of the target) either way, plus
     BAND_FLOOR for each of the `months` a budget target adds up.
 
     A `minimum` target is a savings objective or an income target: above it is ahead, below
-    it behind. With `months`, a critical gap on the wrong side is far over or far behind; with 0
-    (a goal's status, F-GOAL-4) the band is the share alone and nothing is critical.
+    it behind. With `months`, a large gap either way is far from the target; with 0 (a goal's
+    status, F-GOAL-4) the band is the share alone and nothing is far. Spending is far under its
+    target only once `settled`: a month still running, or without data, has saved nothing yet.
     """
     if target is None:
         return BudgetStatus.NONE
@@ -104,13 +107,17 @@ def budget_status(
         if minimum
         else (BudgetStatus.UNDER, BudgetStatus.OVER)
     )
-    gap = spent - target
-    if months:
-        wrong_by = -gap if minimum else gap
-        if wrong_by > CRITICAL_SHARE * target + CRITICAL_FLOOR * months:
-            return BudgetStatus.FAR_BEHIND if minimum else BudgetStatus.FAR_OVER
     if target == 0 and spent < 0 and not minimum:
         return BudgetStatus.ON
+    gap = spent - target
+    if months:
+        far = FAR_SHARE * target + FAR_FLOOR * months
+        if gap > far:
+            return BudgetStatus.FAR_AHEAD if minimum else BudgetStatus.FAR_OVER
+        if minimum and -gap > far:
+            return BudgetStatus.FAR_BEHIND
+        if not minimum and settled and -gap > FAR_SHARE * target + SAVING_FLOOR * months:
+            return BudgetStatus.FAR_UNDER
     margin = band * target + BAND_FLOOR * months
     if gap < -margin:
         return below
@@ -132,11 +139,16 @@ class Cell:
 
 
 def _cell(
-    month: Month, spent: Decimal, target: Decimal | None, band: Decimal, minimum: bool = False
+    month: Month,
+    spent: Decimal,
+    target: Decimal | None,
+    band: Decimal,
+    minimum: bool = False,
+    settled: bool = True,
 ) -> Cell:
     gap = None if target is None else spent - target
     ratio = None if gap is None or not target else gap / target
-    status = budget_status(spent, target, band, minimum=minimum, months=1)
+    status = budget_status(spent, target, band, minimum=minimum, months=1, settled=settled)
     return Cell(month, spent, target, gap, ratio, status)
 
 
@@ -177,6 +189,7 @@ def _total_row(
     *,
     extra: Row | None = None,
     minimum: bool = False,
+    unsettled: Container[Month] = (),
 ) -> Row:
     """Every top-level row (plus `extra`, the uncategorised row) month by month."""
     zero = Decimal(0)
@@ -193,6 +206,7 @@ def _total_row(
             total_target(i),
             band,
             minimum,
+            m not in unsettled,
         )
         for i, m in enumerate(months)
     ]
@@ -207,9 +221,11 @@ def build_matrix(
     band: Decimal = DEFAULT_BAND,
     *,
     savings: Categories = (),
+    unsettled: Container[Month] = (),
 ) -> Matrix:
     """`categories` are the expense categories, `savings` the savings ones; `spending` holds
-    what each one spent or received, by month (None: to categorise)."""
+    what each one spent or received, by month (None: to categorise). In the
+    `unsettled` months, running or without data, no spending is far under its target."""
     zero = Decimal(0)
 
     def spent(cid: UUID | None, month: Month) -> Decimal:
@@ -236,7 +252,7 @@ def build_matrix(
                     child_targets = [t for k in kids if (t := own_target(k, month)) is not None]
                     target = sum(child_targets, zero) if child_targets else None
                 targets_by_month.append(target)
-                cells.append(_cell(month, total, target, band, minimum))
+                cells.append(_cell(month, total, target, band, minimum, month not in unsettled))
             last_target = targets_by_month[-1] if months else None
             return Row(
                 cid,
@@ -271,7 +287,7 @@ def build_matrix(
         list(months),
         rows,
         uncategorised,
-        _total_row("Total", rows, months, band, extra=uncategorised),
+        _total_row("Total", rows, months, band, extra=uncategorised, unsettled=unsettled),
         saving_rows,
         _total_row("Total saved", saving_rows, months, band, minimum=True),
     )

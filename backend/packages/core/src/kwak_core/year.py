@@ -21,8 +21,18 @@ from kwak_core.budget import (
 from kwak_core.money import quantize
 
 ZERO = Decimal(0)
-_ABOVE = {BudgetStatus.OVER, BudgetStatus.FAR_OVER, BudgetStatus.AHEAD}
-_BELOW = {BudgetStatus.UNDER, BudgetStatus.BEHIND, BudgetStatus.FAR_BEHIND}
+_ABOVE = {
+    BudgetStatus.OVER,
+    BudgetStatus.FAR_OVER,
+    BudgetStatus.AHEAD,
+    BudgetStatus.FAR_AHEAD,
+}
+_BELOW = {
+    BudgetStatus.UNDER,
+    BudgetStatus.FAR_UNDER,
+    BudgetStatus.BEHIND,
+    BudgetStatus.FAR_BEHIND,
+}
 
 
 @dataclass(frozen=True)
@@ -98,8 +108,10 @@ def year_lines(
     band: Decimal = DEFAULT_BAND,
     *,
     minimum: bool = False,
+    settled: bool = False,
 ) -> list[YearLine]:
-    """One line per category; `spending` is positive (saved or received, for `minimum` targets)."""
+    """One line per category; `spending` is positive (saved or received, for `minimum` targets).
+    `settled`: the year is over and has data from its start (kwak_core.budget.budget_status)."""
     to_date = months_to_date(year, today)
     completed = [m for m in to_date if m < Month.of(today)]
     lines = []
@@ -130,7 +142,14 @@ def year_lines(
                 spent,
                 gap,
                 ratio,
-                budget_status(spent, target_to_date, band, minimum=minimum, months=targeted),
+                budget_status(
+                    spent,
+                    target_to_date,
+                    band,
+                    minimum=minimum,
+                    months=targeted,
+                    settled=settled,
+                ),
                 sum(s in _ABOVE for s in statuses),
                 sum(s is BudgetStatus.ON for s in statuses),
                 sum(s in _BELOW for s in statuses),

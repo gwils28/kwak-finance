@@ -75,7 +75,7 @@ def test_an_objective_is_a_minimum(saved: str, objective: str | None, status: Bu
         ("39.99", "100", True, BudgetStatus.FAR_BEHIND),
         ("0", "20", True, BudgetStatus.BEHIND),
         ("-0.01", "20", True, BudgetStatus.FAR_BEHIND),
-        ("200", "100", True, BudgetStatus.AHEAD),
+        ("200", "100", True, BudgetStatus.FAR_AHEAD),
         ("-10.01", "0", True, BudgetStatus.FAR_BEHIND),
         ("50", None, True, BudgetStatus.NONE),
     ],
@@ -109,8 +109,53 @@ def test_a_month_is_on_target_within_5_percent_and_5_euros(
     assert budget_status(D(amount), D(target), months=1, minimum=True) is minimum
 
 
+@pytest.mark.parametrize(
+    ("amount", "target", "minimum", "status"),
+    [
+        ("3760.00", "2500", True, BudgetStatus.AHEAD),
+        ("3760.01", "2500", True, BudgetStatus.FAR_AHEAD),
+        ("40.00", "20", True, BudgetStatus.AHEAD),
+        ("40.01", "20", True, BudgetStatus.FAR_AHEAD),
+        ("0", "200", False, BudgetStatus.UNDER),
+        ("50.00", "300", False, BudgetStatus.UNDER),
+        ("49.99", "300", False, BudgetStatus.FAR_UNDER),
+        ("599.99", "1400", False, BudgetStatus.FAR_UNDER),
+    ],
+)
+def test_the_right_side_of_a_target_has_a_far_step_too(
+    amount: str, target: str, minimum: bool, status: BudgetStatus
+) -> None:
+    assert budget_status(D(amount), D(target), months=1, minimum=minimum) is status
+
+
+@given(target=st.decimals(0, 200, places=2), spent=st.decimals(0, 1000, places=2))
+def test_spending_is_never_far_under_a_target_of_200_euros_or_less(
+    target: Decimal, spent: Decimal
+) -> None:
+    assert budget_status(spent, target, months=1) is not BudgetStatus.FAR_UNDER
+
+
+def test_spending_is_not_far_under_before_its_month_is_settled() -> None:
+    assert budget_status(D("0"), D("1400"), months=1, settled=False) is BudgetStatus.UNDER
+    targets = {HOUSING: [(JAN, D("1400"))], PEA: [(JAN, D("100"))]}
+    matrix = build_matrix(
+        CATEGORIES,
+        targets,
+        {(PEA, JAN): D("500"), (PEA, FEB): D("500")},
+        [JAN, FEB],
+        savings=SAVINGS_CATEGORIES,
+        unsettled={FEB},
+    )
+    housing = next(r for r in matrix.rows if r.category_id == HOUSING)
+    expected = [BudgetStatus.FAR_UNDER, BudgetStatus.UNDER]
+    assert [c.status for c in housing.cells] == expected
+    assert [c.status for c in matrix.total.cells] == expected
+    # Money received or saved is already there.
+    assert {c.status for c in matrix.savings_total.cells} == {BudgetStatus.FAR_AHEAD}
+
+
 def test_a_refund_on_a_zero_target_is_on_target() -> None:
-    assert budget_status(D("-50"), D("0"), months=1) is BudgetStatus.ON
+    assert budget_status(D("-500"), D("0"), months=1) is BudgetStatus.ON
 
 
 @given(
@@ -130,6 +175,7 @@ def test_without_months_nothing_is_critical() -> None:
     # The goals' statuses (F-GOAL-4) have no critical step.
     assert budget_status(D("10"), D("100"), minimum=True) is BudgetStatus.BEHIND
     assert budget_status(D("500"), D("100")) is BudgetStatus.OVER
+    assert budget_status(D("500"), D("100"), minimum=True) is BudgetStatus.AHEAD
 
 
 def test_the_band_is_a_setting() -> None:
