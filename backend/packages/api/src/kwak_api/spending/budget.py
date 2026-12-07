@@ -15,7 +15,14 @@ from kwak_core.fixed import FixedStatus, projected_rest
 from kwak_core.money import quantize, require_cents
 from kwak_core.progress import ProgressStatus, SavingsStatus, month_progress, savings_progress
 from kwak_core.spending import MonthFigures, cumulative_by_day, top_categories
-from kwak_core.year import YearLine, months_to_date, year_lines
+from kwak_core.year import (
+    Average,
+    YearLine,
+    completed_months,
+    monthly_average,
+    months_to_date,
+    year_lines,
+)
 from pydantic import AfterValidator, BaseModel, Field
 
 from kwak_api.auth.routes import CurrentSession, Db, Now
@@ -347,19 +354,37 @@ class SpendingCellOut(BaseModel):
         )
 
 
+class SpendingAverageOut(BaseModel):
+    """The year's monthly average, against the row's target (F-BUD-12)."""
+
+    amount: Decimal
+    gap: Decimal | None
+    gap_ratio: Decimal | None
+    status: BudgetStatus
+
+    @classmethod
+    def of(cls, a: Average) -> "SpendingAverageOut":
+        return cls(
+            amount=a.amount, gap=_cents(a.gap), gap_ratio=_ratio(a.gap_ratio), status=a.status
+        )
+
+
 class SpendingMatrixRowOut(BaseModel):
     category_id: UUID | None
     name: str
     target: Decimal | None
     """The target in force in the last month shown."""
+    average: SpendingAverageOut | None
+    """None without a completed month this year."""
     cells: list[SpendingCellOut]
 
     @classmethod
-    def of(cls, row: Row) -> "SpendingMatrixRowOut":
+    def of(cls, row: Row, average: Average | None) -> "SpendingMatrixRowOut":
         return cls(
             category_id=row.category_id,
             name=row.name,
             target=row.target,
+            average=SpendingAverageOut.of(average) if average else None,
             cells=[SpendingCellOut.of(c) for c in row.cells],
         )
 
@@ -375,6 +400,9 @@ class SpendingMatrixOut(BaseModel):
     income_total: SpendingMatrixRowOut
     figures: list[SpendingFiguresOut]
     """Each month's income, spent, saved and rest."""
+    average_months: list[str]
+    """This year's completed months, whatever the months shown."""
+    figures_average: SpendingFiguresOut | None
 
 
 @router.get("/matrix")
@@ -413,16 +441,38 @@ def spending_matrix(
         DEFAULT_BAND,
         savings=_section(categories, CategoryKind.INCOME),
     )
-    figures = service.figures_by_month(db, household_id, months, {c.id: c.kind for c in categories})
+    kinds = {c.id: c.kind for c in categories}
+    figures = service.figures_by_month(db, household_id, months, kinds)
+
+    # The average of this year's completed months (F-BUD-12).
+    averaged = completed_months(now.date(), service.first_month(db, household_id))
+    in_year = (
+        service.spending_by_month(db, household_id, averaged[0], averaged[-1]) if averaged else {}
+    )
+    year_figures = service.figures_by_month(db, household_id, averaged, kinds)
+
+    def with_average(row: Row, kind: CategoryKind) -> SpendingMatrixRowOut:
+        """A row without a category is its section's total."""
+        ids = [row.category_id] if row.category_id else [c for c in kinds if kinds[c] is kind]
+        amounts = [sum((in_year.get((c, m), ZERO) for c in ids), ZERO) for m in averaged]
+        minimum = kind is not CategoryKind.EXPENSE
+        return SpendingMatrixRowOut.of(row, monthly_average(amounts, row.target, minimum=minimum))
+
     return SpendingMatrixOut(
         months=[str(m) for m in months],
-        rows=[SpendingMatrixRowOut.of(r) for r in matrix.rows],
-        total=SpendingMatrixRowOut.of(matrix.total),
-        savings=[SpendingMatrixRowOut.of(r) for r in matrix.savings],
-        savings_total=SpendingMatrixRowOut.of(matrix.savings_total),
-        income=[SpendingMatrixRowOut.of(r) for r in income.savings],
-        income_total=SpendingMatrixRowOut.of(income.savings_total),
+        rows=[with_average(r, CategoryKind.EXPENSE) for r in matrix.rows],
+        total=with_average(matrix.total, CategoryKind.EXPENSE),
+        savings=[with_average(r, CategoryKind.SAVINGS) for r in matrix.savings],
+        savings_total=with_average(matrix.savings_total, CategoryKind.SAVINGS),
+        income=[with_average(r, CategoryKind.INCOME) for r in income.savings],
+        income_total=with_average(income.savings_total, CategoryKind.INCOME),
         figures=[SpendingFiguresOut.of(figures[m]) for m in months],
+        average_months=[str(m) for m in averaged],
+        figures_average=SpendingFiguresOut.of(
+            sum(year_figures.values(), MonthFigures.zero()).divided_by(Decimal(len(averaged)))
+        )
+        if averaged
+        else None,
     )
 
 

@@ -4,6 +4,7 @@ import { type FormEvent, useId, useState } from "react";
 import {
   type BudgetStatus,
   removeTarget,
+  type SpendingAverageOut,
   type SpendingCategoryOut,
   type SpendingCellOut,
   type SpendingMatrixRowOut,
@@ -49,6 +50,12 @@ const route = getRouteApi("/app/budget");
 const TARGET_COL = "sticky left-40 z-10 bg-surface";
 const TARGET_HEAD =
   "sticky top-0 left-40 z-30 bg-surface shadow-[inset_0_-1px_0_var(--color-border)]";
+// The target column is 6rem wide, so the year's average can follow it; on a phone the average
+// scrolls away with the months, or no room would be left for them.
+const TARGET_WIDTH = "w-24 max-w-24 min-w-24";
+const AVERAGE_COL = "md:sticky md:left-64 md:z-10 shadow-[inset_-1px_0_0_var(--color-border)]";
+const AVERAGE_HEAD =
+  "sticky top-0 z-20 bg-surface md:left-64 md:z-30 shadow-[inset_-1px_-1px_0_var(--color-border)]";
 const field = "rounded-md border border-border bg-surface px-3 py-2";
 
 /** A cell's colour; the status is also said in words. */
@@ -63,7 +70,7 @@ export const LOOK: Record<BudgetStatus, string> = {
   none: "",
 };
 
-/** The budget (F-BUD-1, 6, 9, 10, 11): the matrix by month, or the year. */
+/** The budget (F-BUD-1, 6, 9 to 12): the matrix by month, or the year. */
 export function BudgetPage() {
   const { t } = useI18n();
   const b = t.spendingBudget;
@@ -183,7 +190,13 @@ function Matrix({ first, last }: { first: string; last: string }) {
   if (!matrix.data || !categories.data) return <p>{t.common.loading}</p>;
   const data = matrix.data;
   const byId = new Map(categories.data.map((c) => [c.id, c]));
-  const width = data.months.length + 2;
+  const average = data.figures_average;
+  const [firstAveraged, lastAveraged] = [data.average_months[0], data.average_months.at(-1)];
+  const averageNote =
+    firstAveraged && lastAveraged
+      ? b.averageOf(monthLabel(firstAveraged), monthLabel(lastAveraged))
+      : b.noAverage;
+  const width = data.months.length + 3;
 
   const row = (r: SpendingMatrixRowOut, total = false) => {
     const category = r.category_id ? byId.get(r.category_id) : undefined;
@@ -198,7 +211,7 @@ function Matrix({ first, last }: { first: string; last: string }) {
         >
           {r.name}
         </th>
-        <td className={`${TARGET_COL} px-2 py-2 text-right`}>
+        <td className={`${TARGET_COL} ${TARGET_WIDTH} px-1 py-2 text-right`}>
           {category ? (
             <button
               type="button"
@@ -217,6 +230,7 @@ function Matrix({ first, last }: { first: string; last: string }) {
             </span>
           )}
         </td>
+        <AverageCell average={r.average} />
         {r.cells.map((cell) => (
           <MatrixCell
             key={cell.month}
@@ -249,6 +263,11 @@ function Matrix({ first, last }: { first: string; last: string }) {
         {label}
       </th>
       <td className={`${TARGET_COL}`} />
+      <td
+        className={`${AVERAGE_COL} tabular bg-surface px-2 py-2 text-right ${key === "rest" && average?.rest.startsWith("-") ? "text-negative" : ""}`}
+      >
+        {average && (key === "rest" ? formatEurSigned(average.rest) : formatEurWhole(average[key]))}
+      </td>
       {data.figures.map((f, i) => (
         <td
           key={data.months[i]}
@@ -286,7 +305,14 @@ function Matrix({ first, last }: { first: string; last: string }) {
               <th className={`${STICKY_CORNER} w-40 max-w-40 min-w-40 px-3 py-2 text-left`}>
                 {b.category}
               </th>
-              <th className={`${TARGET_HEAD} px-2 py-2 text-right`}>{b.target}</th>
+              <th className={`${TARGET_HEAD} ${TARGET_WIDTH} px-2 py-2 text-right`}>{b.target}</th>
+              <th
+                scope="col"
+                title={averageNote}
+                className={`${AVERAGE_HEAD} px-2 py-2 text-right whitespace-nowrap`}
+              >
+                {b.average(current.slice(0, 4))}
+              </th>
               {data.months.map((m) => (
                 <th
                   key={m}
@@ -322,7 +348,33 @@ function Matrix({ first, last }: { first: string; last: string }) {
         </table>
       </div>
       <p className="text-xs text-muted">{b.legend}</p>
+      <p className="text-xs text-muted">
+        {averageNote}. {b.averageRule}
+      </p>
     </div>
+  );
+}
+
+/** The year's monthly average against the target next to it (F-BUD-12). */
+function AverageCell({ average }: { average: SpendingAverageOut | null }) {
+  const { t } = useI18n();
+  const b = t.spendingBudget;
+  if (!average) return <td className={`${AVERAGE_COL} bg-surface`} />;
+  const judged = average.status !== "none";
+  return (
+    <td
+      title={judged ? b.status[average.status] : undefined}
+      className={`${AVERAGE_COL} tabular px-2 py-2 text-right whitespace-nowrap ${judged ? LOOK[average.status] : "bg-surface"}`}
+    >
+      <span className="block font-semibold">{formatEurWhole(average.amount)}</span>
+      {average.gap !== null && (
+        <span className="block text-xs">
+          {formatEurSigned(average.gap)}
+          {average.gap_ratio !== null && ` · ${formatPercentSigned(average.gap_ratio)}`}
+        </span>
+      )}
+      {judged && <span className="sr-only">{b.status[average.status]}</span>}
+    </td>
   );
 }
 

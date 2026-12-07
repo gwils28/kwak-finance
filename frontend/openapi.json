@@ -7570,6 +7570,51 @@
         "title": "Side",
         "type": "string"
       },
+      "SpendingAverageOut": {
+        "description": "The year's monthly average, against the row's target (F-BUD-12).",
+        "properties": {
+          "amount": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Amount",
+            "type": "string"
+          },
+          "gap": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gap"
+          },
+          "gap_ratio": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gap Ratio"
+          },
+          "status": {
+            "$ref": "#/components/schemas/BudgetStatus"
+          }
+        },
+        "required": [
+          "amount",
+          "gap",
+          "gap_ratio",
+          "status"
+        ],
+        "title": "SpendingAverageOut",
+        "type": "object"
+      },
       "SpendingCategoryIn": {
         "properties": {
           "kind": {
@@ -7906,12 +7951,29 @@
       },
       "SpendingMatrixOut": {
         "properties": {
+          "average_months": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Average Months",
+            "type": "array"
+          },
           "figures": {
             "items": {
               "$ref": "#/components/schemas/SpendingFiguresOut"
             },
             "title": "Figures",
             "type": "array"
+          },
+          "figures_average": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpendingFiguresOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "income": {
             "items": {
@@ -7959,13 +8021,25 @@
           "savings_total",
           "income",
           "income_total",
-          "figures"
+          "figures",
+          "average_months",
+          "figures_average"
         ],
         "title": "SpendingMatrixOut",
         "type": "object"
       },
       "SpendingMatrixRowOut": {
         "properties": {
+          "average": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpendingAverageOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "category_id": {
             "anyOf": [
               {
@@ -8006,6 +8080,7 @@
           "category_id",
           "name",
           "target",
+          "average",
           "cells"
         ],
         "title": "SpendingMatrixRowOut",

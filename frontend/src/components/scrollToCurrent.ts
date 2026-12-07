@@ -13,7 +13,9 @@ export function useScrollToCurrent<T extends HTMLElement>(key: string | null) {
     if (key === null || !frame) return;
     const cell = frame.querySelector<HTMLElement>('thead [aria-current="date"]');
     if (!cell) return;
-    const gap = cell.getBoundingClientRect().right - frame.getBoundingClientRect().right;
+    // The frame's own scrollbar and border would hide the end of the column.
+    const edge = frame.offsetWidth - frame.clientWidth - frame.clientLeft;
+    const gap = cell.getBoundingClientRect().right - frame.getBoundingClientRect().right + edge;
     if (gap > 0) frame.scrollLeft += gap;
   }, [key]);
   return ref;

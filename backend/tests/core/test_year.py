@@ -5,7 +5,7 @@ from uuid import uuid4
 from hypothesis import given
 from hypothesis import strategies as st
 from kwak_core.budget import BudgetStatus, Month, month_range, target_for
-from kwak_core.year import months_to_date, year_lines
+from kwak_core.year import completed_months, monthly_average, months_to_date, year_lines
 
 D = Decimal
 GROCERIES, HOME, SAVINGS = uuid4(), uuid4(), uuid4()
@@ -20,6 +20,32 @@ def test_months_to_date() -> None:
     assert months_to_date(2026, TODAY) == [m(1), m(2), m(3)]
     assert months_to_date(2025, TODAY) == month_range(m(1, 2025), m(12, 2025))
     assert months_to_date(2027, TODAY) == []
+
+
+def test_completed_months_leave_out_the_running_one_and_those_before_the_first_line() -> None:
+    assert completed_months(TODAY, m(6, 2025)) == [m(1), m(2)]
+    assert completed_months(TODAY, m(2)) == [m(2)]
+    assert completed_months(TODAY, m(3)) == []
+    assert completed_months(TODAY, None) == []
+    assert completed_months(date(2026, 1, 31), m(6, 2025)) == []
+
+
+def test_a_monthly_average_is_judged_against_the_target() -> None:
+    average = monthly_average([D("100.00"), D("0.00"), D("300.01")], D("100.00"))
+    assert average is not None
+    assert (average.amount, average.gap) == (D("133.34"), D("33.34"))
+    assert average.gap_ratio == D("0.3334")
+    assert average.status is BudgetStatus.FAR_OVER
+    saved = monthly_average([D("90.00"), D("80.00")], D("100.00"), minimum=True)
+    assert saved is not None
+    assert saved.status is BudgetStatus.BEHIND
+
+
+def test_a_monthly_average_needs_a_month_but_no_target() -> None:
+    assert monthly_average([], D("100.00")) is None
+    average = monthly_average([D("10.00")], None)
+    assert average is not None
+    assert (average.gap, average.gap_ratio, average.status) == (None, None, BudgetStatus.NONE)
 
 
 def test_a_year_to_date_with_a_target_changed_in_february() -> None:
