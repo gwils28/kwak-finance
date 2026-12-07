@@ -186,16 +186,16 @@ def test_the_matrix_by_month_with_savings_and_totals(owner_client: TestClient) -
 
 
 def test_an_income_target_is_a_minimum_like_a_savings_objective(owner_client: TestClient) -> None:
-    _income(owner_client, "2026-07", "2101.00")
-    _income(owner_client, "2026-08", "2100.00")
-    _income(owner_client, "2026-09", "1900.00")
-    _income(owner_client, "2026-10", "1899.00")
+    _income(owner_client, "2026-07", "2106.00")
+    _income(owner_client, "2026-08", "2105.00")
+    _income(owner_client, "2026-09", "1895.00")
+    _income(owner_client, "2026-10", "1894.00")
     assert _target(owner_client, "Salaries", "2026-07", "2000.00").status_code == 200
     matrix = _get(owner_client, "/matrix", first="2026-06", last="2026-10")
     salaries = next(r for r in matrix["income"] if r["name"] == "Salaries")
     expected = ["none", "ahead", "on", "on", "behind"]
     assert salaries["target"] == "2000.00"
-    assert salaries["cells"][1]["gap"] == "101.00"
+    assert salaries["cells"][1]["gap"] == "106.00"
     assert [c["status"] for c in salaries["cells"]] == expected
     assert [c["status"] for c in matrix["income_total"]["cells"]] == expected
     # The spending and the savings are not judged by it.
@@ -213,7 +213,7 @@ def test_the_matrix_gives_the_year_s_monthly_average(owner_client: TestClient) -
     _line(owner_client, "Groceries", "-100.00", "2025-12-10")  # another year
     _line(owner_client, "Groceries", "-2700.00", "2026-02-10")
     _line(owner_client, "Groceries", "-900.00", "2026-10-10")  # the running month
-    _income(owner_client, "2026-03", "9000.00")
+    _income(owner_client, "2026-03", "8100.00")
     _target(owner_client, "Groceries", "2026-01", "900.00")
     _target(owner_client, "Groceries", "2026-10", "280.00")
     _target(owner_client, "Salaries", "2026-10", "2000.00")
@@ -230,11 +230,11 @@ def test_the_matrix_gives_the_year_s_monthly_average(owner_client: TestClient) -
     assert matrix["total"]["average"]["amount"] == "300.00"
     salaries = next(r for r in matrix["income"] if r["name"] == "Salaries")
     assert (salaries["average"]["amount"], salaries["average"]["status"]) == (
-        "1000.00",
+        "900.00",
         "far_behind",
     )
     assert matrix["savings_total"]["average"]["status"] == "none"
-    assert matrix["figures_average"]["rest"] == "700.00"
+    assert matrix["figures_average"]["rest"] == "600.00"
 
 
 def test_the_matrix_has_no_average_before_a_completed_month(owner_client: TestClient) -> None:
