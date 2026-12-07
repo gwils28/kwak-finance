@@ -474,6 +474,7 @@ def generate(today: date, language: Language, seed: int = DEMO_SEED) -> Demo:
         *target("Gifts", (0, "70")),
         *target("Miscellaneous", (0, "60"), (24, None)),
         *target("Savings", (0, "800"), (PEA, "1000")),
+        *target("Salaries", (0, "5200"), (RAISE_CAMILLE, "5380"), (RAISE_ALEX, "5550")),
     )
 
     def member(key: str, owner: bool, age: int, salary: Decimal, pension: str) -> DemoMember:

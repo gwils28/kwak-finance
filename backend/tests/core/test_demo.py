@@ -258,12 +258,11 @@ def test_the_fixed_expenses_are_confirmed_or_skipped_but_one_this_month() -> Non
 def test_the_targets_change_over_time() -> None:
     demo = generate(TODAY, Language.FR)
     for t in demo.targets:
-        assert KINDS[t.category] is not CategoryKind.INCOME
         assert t.start.first_day() <= demo.today
         assert t.amount is None or t.amount >= 0
     starts = Counter(t.category for t in demo.targets)
     assert sum(1 for n in starts.values() if n > 1) >= 3
-    assert "Savings" in starts
+    assert {"Savings", "Salaries"} <= starts.keys()
 
 
 def test_the_wealth_follows_the_matrix_rules() -> None:

@@ -58,10 +58,12 @@ export const LOOK: Record<BudgetStatus, string> = {
   on: "bg-budget-on-bg text-budget-on-fg",
   over: "bg-budget-over-bg text-budget-over-fg",
   behind: "bg-budget-over-bg text-budget-over-fg",
+  far_over: "bg-budget-critical-bg text-budget-critical-fg",
+  far_behind: "bg-budget-critical-bg text-budget-critical-fg",
   none: "",
 };
 
-/** The budget (F-BUD-1, 6, 9, 10): the matrix by month, or the year. */
+/** The budget (F-BUD-1, 6, 9, 10, 11): the matrix by month, or the year. */
 export function BudgetPage() {
   const { t } = useI18n();
   const b = t.spendingBudget;
@@ -197,8 +199,7 @@ function Matrix({ first, last }: { first: string; last: string }) {
           {r.name}
         </th>
         <td className={`${TARGET_COL} px-2 py-2 text-right`}>
-          {/* An income category has no target: it is shown, never judged. */}
-          {category && category.kind !== "income" ? (
+          {category ? (
             <button
               type="button"
               aria-label={b.setTarget(r.name)}
@@ -379,7 +380,7 @@ function MatrixCell({
   );
 }
 
-/** A category's monthly target (or objective), from a month on (F-BUD-1, 9). */
+/** A category's monthly target (a minimum for savings and income), from a month on (F-BUD-1, 9, 11). */
 function TargetEditor({
   category,
   target,
@@ -394,6 +395,9 @@ function TargetEditor({
   const e = t.spendingBudget.editor;
   const queryClient = useQueryClient();
   const id = useId();
+  const title = { expense: e.title, savings: e.objectiveTitle, income: e.incomeTitle }[
+    category.kind
+  ](category.name);
   const current = thisMonth();
   const targets = useQuery(targetsQuery);
   const history = (targets.data ?? [])
@@ -443,14 +447,10 @@ function TargetEditor({
   return (
     <form
       onSubmit={submit}
-      aria-label={
-        category.kind === "savings" ? e.objectiveTitle(category.name) : e.title(category.name)
-      }
+      aria-label={title}
       className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
     >
-      <h2 className="font-semibold">
-        {category.kind === "savings" ? e.objectiveTitle(category.name) : e.title(category.name)}
-      </h2>
+      <h2 className="font-semibold">{title}</h2>
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">
           <label htmlFor={`${id}-amount`} className="text-sm font-medium">

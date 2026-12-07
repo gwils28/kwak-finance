@@ -42,6 +42,16 @@ def test_a_category_without_target_has_no_status() -> None:
     assert line.spent_to_date == D("40.00")
 
 
+def test_months_far_from_their_target_are_counted_too() -> None:
+    targets = {GROCERIES: [(m(1), D("100.00"))]}
+    spending = {(GROCERIES, m(1)): D("200.00"), (GROCERIES, m(2)): D("10.00")}
+    (line,) = year_lines(2026, TODAY, [GROCERIES], targets, spending)
+    assert (line.above, line.on, line.below) == (1, 0, 1)
+    (line,) = year_lines(2026, TODAY, [GROCERIES], targets, spending, minimum=True)
+    assert (line.above, line.on, line.below) == (1, 0, 1)
+    assert line.status is BudgetStatus.FAR_BEHIND  # 210 against 300
+
+
 def test_a_savings_objective_is_a_minimum() -> None:
     targets = {SAVINGS: [(m(1, 2025), D("300.00"))]}
     spending = {
@@ -51,7 +61,7 @@ def test_a_savings_objective_is_a_minimum() -> None:
         (SAVINGS, m(2)): D("480.00"),
     }
     (line,) = year_lines(2025, TODAY, [SAVINGS], targets, spending, minimum=True)
-    assert line.status is BudgetStatus.BEHIND  # 1000 saved against 3600 over the past year
+    assert line.status is BudgetStatus.FAR_BEHIND  # 1000 saved against 3600 over the past year
     (line,) = year_lines(2026, TODAY, [SAVINGS], targets, spending, minimum=True)
     assert line.status is BudgetStatus.ON  # 930 against 900
     assert (line.above, line.on, line.below) == (2, 0, 0)  # both completed months ahead

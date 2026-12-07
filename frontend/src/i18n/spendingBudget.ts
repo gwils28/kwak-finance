@@ -5,7 +5,7 @@ const months = (n: number) => `${n} month${n === 1 ? "" : "s"}`;
 export const spendingBudgetEn = {
   title: "Budget",
   intro:
-    "Each category's spending month by month against its monthly target. Click a target to change it, a cell to see its lines.",
+    "Each category month by month against its monthly target: income, spending and savings. Click a target to change it, a cell to see its lines.",
   byMonth: "By month",
   year: "The year",
   views: "Budget views",
@@ -35,15 +35,18 @@ export const spendingBudgetEn = {
     under: "under target",
     on: "on target",
     over: "over target",
+    far_over: "well over target",
     ahead: "ahead of objective",
     behind: "behind objective",
+    far_behind: "well behind objective",
     none: "no target",
   },
   legend:
-    "Green: more than 5 % under the target (or above a savings objective). Grey: within 5 %. Burnt orange: more than 5 % over the target (or below an objective). No colour: no target that month. Income categories have no target.",
+    "Spending: green more than 5 % under the target, burnt orange more than 5 % over it, terracotta more than 25 % over. Income and savings, the other way round: green more than 5 % above the target, burnt orange more than 5 % below it, terracotta more than 25 % below. Grey: within 5 %. No colour: no target that month.",
   editor: {
     title: (name: string) => `Monthly target of ${name}`,
     objectiveTitle: (name: string) => `Monthly savings objective of ${name}`,
+    incomeTitle: (name: string) => `Monthly income target of ${name}`,
     amount: "Amount per month",
     from: "From",
     fromHint: "Kept every month after, until you change it.",
@@ -69,7 +72,7 @@ export const spendingBudgetEn = {
     gap: "Gap",
     status: "Status",
     monthsCount: "Months over · on · under",
-    savingsMonthsCount: "Months ahead · on · behind",
+    minimumMonthsCount: "Months ahead · on · behind",
     counts: (a: number, b: number, c: number) => `${a} · ${b} · ${c}`,
     note: (month: string) =>
       `To date: January to ${month}, this month's target counted in full, so a running month leans under.`,
@@ -81,7 +84,7 @@ export const spendingBudgetEn = {
 export const spendingBudgetFr: typeof spendingBudgetEn = {
   title: "Budget",
   intro:
-    "Les dépenses de chaque catégorie, mois par mois, face à leur cible mensuelle. Cliquez sur une cible pour la changer, sur une case pour voir ses lignes.",
+    "Chaque catégorie, mois par mois, face à sa cible mensuelle : revenus, dépenses et épargne. Cliquez sur une cible pour la changer, sur une case pour voir ses lignes.",
   byMonth: "Par mois",
   year: "L'année",
   views: "Vues du budget",
@@ -110,15 +113,18 @@ export const spendingBudgetFr: typeof spendingBudgetEn = {
     under: "sous la cible",
     on: "dans la cible",
     over: "au-dessus de la cible",
+    far_over: "très au-dessus de la cible",
     ahead: "en avance sur la cible",
     behind: "en retard sur la cible",
+    far_behind: "très en retard sur la cible",
     none: "pas de cible",
   },
   legend:
-    "Vert : plus de 5 % sous la cible (ou au-dessus d'une cible d'épargne). Gris : à 5 % près. Orange brûlé : plus de 5 % au-dessus de la cible (ou sous une cible d'épargne). Sans couleur : pas de cible ce mois-là. Les catégories de revenus n'ont pas de cible.",
+    "Dépenses : vert à plus de 5 % sous la cible, orange brûlé à plus de 5 % au-dessus, terre cuite à plus de 25 % au-dessus. Revenus et épargne, à l'inverse : vert à plus de 5 % au-dessus de la cible, orange brûlé à plus de 5 % en dessous, terre cuite à plus de 25 % en dessous. Gris : à 5 % près. Sans couleur : pas de cible ce mois-là.",
   editor: {
     title: (name) => `Cible mensuelle de ${name}`,
     objectiveTitle: (name) => `Cible d'épargne mensuelle de ${name}`,
+    incomeTitle: (name) => `Cible de revenus mensuelle de ${name}`,
     amount: "Montant par mois",
     from: "À partir de",
     fromHint: "Gardée chaque mois ensuite, jusqu'à ce que vous la changiez.",
@@ -144,7 +150,7 @@ export const spendingBudgetFr: typeof spendingBudgetEn = {
     gap: "Écart",
     status: "État",
     monthsCount: "Mois au-dessus · dans · sous",
-    savingsMonthsCount: "Mois en avance · dans · en retard",
+    minimumMonthsCount: "Mois en avance · dans · en retard",
     counts: (a, b, c) => `${a} · ${b} · ${c}`,
     note: (month) =>
       `À date : de janvier à ${month}, la cible du mois en cours comptée en entier, si bien qu'un mois en cours penche vers le dessous.`,

@@ -964,7 +964,7 @@ export type BacktestPointOut = {
 /**
  * BudgetStatus
  */
-export type BudgetStatus = 'under' | 'on' | 'over' | 'ahead' | 'behind' | 'none';
+export type BudgetStatus = 'under' | 'on' | 'over' | 'far_over' | 'ahead' | 'behind' | 'far_behind' | 'none';
 
 /**
  * CategoryAssumptionIn

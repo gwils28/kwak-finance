@@ -12,6 +12,8 @@ from decimal import Decimal
 from uuid import UUID
 
 DEFAULT_BAND = Decimal("0.05")
+CRITICAL_BAND = Decimal("0.25")
+"""Beyond it, on the wrong side of a target, a month is critical (F-BUD-6)."""
 
 
 @dataclass(frozen=True, order=True)
@@ -65,20 +67,31 @@ class BudgetStatus(enum.StrEnum):
     UNDER = "under"
     ON = "on"
     OVER = "over"
+    FAR_OVER = "far_over"
+    """Over the target beyond the critical band."""
     AHEAD = "ahead"
-    """Saved more than the objective, beyond the band (F-BUD-9)."""
+    """Saved or received more than the minimum, beyond the band (F-BUD-9, 11)."""
     BEHIND = "behind"
-    """Saved less than the objective, beyond the band."""
+    """Saved or received less than the minimum, beyond the band."""
+    FAR_BEHIND = "far_behind"
+    """Less than the minimum beyond the critical band."""
     NONE = "none"
     """No target to compare with."""
 
 
 def budget_status(
-    spent: Decimal, target: Decimal | None, band: Decimal = DEFAULT_BAND, *, minimum: bool = False
+    spent: Decimal,
+    target: Decimal | None,
+    band: Decimal = DEFAULT_BAND,
+    *,
+    minimum: bool = False,
+    critical: Decimal | None = None,
 ) -> BudgetStatus:
     """Under or over when the gap exceeds `band` (a share of the target) either way.
 
-    A `minimum` target is a savings objective: above it is ahead, below it behind.
+    A `minimum` target is a savings objective or an income target: above it is ahead, below
+    it behind. With a `critical` band, a gap beyond it on the wrong side (over, or behind) is
+    far over or far behind; any gap on the wrong side of a zero target is.
     """
     if target is None:
         return BudgetStatus.NONE
@@ -90,8 +103,14 @@ def budget_status(
     if target == 0:
         if spent == 0 or (spent < 0 and not minimum):
             return BudgetStatus.ON
-        return above if spent > 0 else below
-    ratio = (spent - target) / target
+        ratio = Decimal("Infinity") if spent > 0 else Decimal("-Infinity")
+    else:
+        ratio = (spent - target) / target
+    if critical is not None:
+        if minimum and ratio < -critical:
+            return BudgetStatus.FAR_BEHIND
+        if not minimum and ratio > critical:
+            return BudgetStatus.FAR_OVER
     if ratio < -band:
         return below
     if ratio > band:
@@ -116,9 +135,8 @@ def _cell(
 ) -> Cell:
     gap = None if target is None else spent - target
     ratio = None if gap is None or not target else gap / target
-    return Cell(
-        month, spent, target, gap, ratio, budget_status(spent, target, band, minimum=minimum)
-    )
+    status = budget_status(spent, target, band, minimum=minimum, critical=CRITICAL_BAND)
+    return Cell(month, spent, target, gap, ratio, status)
 
 
 @dataclass(frozen=True)

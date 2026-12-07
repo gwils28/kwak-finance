@@ -670,7 +670,7 @@ export const spendingReport = <ThrowOnError extends boolean = false>(options: Op
 /**
  * List Targets
  *
- * Each category's targets (objectives for savings), by the month they start.
+ * Each category's targets (minimums for savings and income), by the month they start.
  */
 export const listTargets = <ThrowOnError extends boolean = false>(options?: Options<ListTargetsData, ThrowOnError>): RequestResult<ListTargetsResponses, ListTargetsErrors, ThrowOnError> => (options?.client ?? client).get<ListTargetsResponses, ListTargetsErrors, ThrowOnError>({ url: '/api/spending/targets', ...options });
 
@@ -684,7 +684,7 @@ export const removeTarget = <ThrowOnError extends boolean = false>(options: Opti
 /**
  * Set Target
  *
- * From `month` on, until the next change (F-BUD-1); an income category has none.
+ * From `month` on, until the next change (F-BUD-1, 9, 11).
  */
 export const setTarget = <ThrowOnError extends boolean = false>(options: Options<SetTargetData, ThrowOnError>): RequestResult<SetTargetResponses, SetTargetErrors, ThrowOnError> => (options.client ?? client).put<SetTargetResponses, SetTargetErrors, ThrowOnError>({
     url: '/api/spending/targets/{category_id}/{month}',

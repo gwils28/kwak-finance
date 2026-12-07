@@ -1919,8 +1919,10 @@
           "under",
           "on",
           "over",
+          "far_over",
           "ahead",
           "behind",
+          "far_behind",
           "none"
         ],
         "title": "BudgetStatus",
@@ -14224,7 +14226,7 @@
     },
     "/api/spending/targets": {
       "get": {
-        "description": "Each category's targets (objectives for savings), by the month they start.",
+        "description": "Each category's targets (minimums for savings and income), by the month they start.",
         "operationId": "listTargets",
         "parameters": [
           {
@@ -14338,7 +14340,7 @@
         ]
       },
       "put": {
-        "description": "From `month` on, until the next change (F-BUD-1); an income category has none.",
+        "description": "From `month` on, until the next change (F-BUD-1, 9, 11).",
         "operationId": "setTarget",
         "parameters": [
           {
