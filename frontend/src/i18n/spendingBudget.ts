@@ -16,6 +16,12 @@ export const spendingBudgetEn = {
   caption: "Spending by category and month",
   category: "Category",
   target: "Target",
+  average: (year: string) => `Avg ${year}`,
+  averageOf: (first: string, last: string) =>
+    first === last ? `Average per month, ${first}` : `Average per month, ${first} to ${last}`,
+  noAverage: "No completed month this year yet, so no average",
+  averageRule:
+    "The average counts this year's completed months, whatever the period shown, and is compared with the current target, with the same colours.",
   noTarget: "—",
   setTarget: (name: string) => `Target of ${name}`,
   expenses: "Spending",
@@ -95,6 +101,12 @@ export const spendingBudgetFr: typeof spendingBudgetEn = {
   caption: "Dépenses par catégorie et par mois",
   category: "Catégorie",
   target: "Cible",
+  average: (year) => `Moy. ${year}`,
+  averageOf: (first, last) =>
+    first === last ? `Moyenne par mois, ${first}` : `Moyenne par mois, de ${first} à ${last}`,
+  noAverage: "Pas encore de mois terminé cette année, donc pas de moyenne",
+  averageRule:
+    "La moyenne compte les mois terminés de l'année en cours, quelle que soit la période affichée, et se compare à la cible actuelle, avec les mêmes couleurs.",
   noTarget: "—",
   setTarget: (name) => `Cible de ${name}`,
   expenses: "Dépenses",

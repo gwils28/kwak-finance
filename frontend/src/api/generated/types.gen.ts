@@ -3911,6 +3911,27 @@ export type Severity = 'warning' | 'info' | 'good';
 export type Side = 'in' | 'out';
 
 /**
+ * SpendingAverageOut
+ *
+ * The year's monthly average, against the row's target (F-BUD-12).
+ */
+export type SpendingAverageOut = {
+    /**
+     * Amount
+     */
+    amount: string;
+    /**
+     * Gap
+     */
+    gap: string | null;
+    /**
+     * Gap Ratio
+     */
+    gap_ratio: string | null;
+    status: BudgetStatus;
+};
+
+/**
  * SpendingCategoryIn
  */
 export type SpendingCategoryIn = {
@@ -4086,9 +4107,14 @@ export type SpendingFlowOut = {
  */
 export type SpendingMatrixOut = {
     /**
+     * Average Months
+     */
+    average_months: Array<string>;
+    /**
      * Figures
      */
     figures: Array<SpendingFiguresOut>;
+    figures_average: SpendingFiguresOut | null;
     /**
      * Income
      */
@@ -4114,6 +4140,7 @@ export type SpendingMatrixOut = {
  * SpendingMatrixRowOut
  */
 export type SpendingMatrixRowOut = {
+    average: SpendingAverageOut | null;
     /**
      * Category Id
      */

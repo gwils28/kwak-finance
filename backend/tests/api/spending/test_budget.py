@@ -209,6 +209,41 @@ def test_an_income_target_is_a_minimum_like_a_savings_objective(owner_client: Te
     assert (line["above"], line["on"], line["below"]) == (1, 2, 0)
 
 
+def test_the_matrix_gives_the_year_s_monthly_average(owner_client: TestClient) -> None:
+    _line(owner_client, "Groceries", "-100.00", "2025-12-10")  # another year
+    _line(owner_client, "Groceries", "-2700.00", "2026-02-10")
+    _line(owner_client, "Groceries", "-900.00", "2026-10-10")  # the running month
+    _income(owner_client, "2026-03", "9000.00")
+    _target(owner_client, "Groceries", "2026-01", "900.00")
+    _target(owner_client, "Groceries", "2026-10", "280.00")
+    _target(owner_client, "Salaries", "2026-10", "2000.00")
+    # The months shown do not change it.
+    matrix = _get(owner_client, "/matrix", first="2026-10", last="2026-10")
+    assert (matrix["average_months"][0], matrix["average_months"][-1]) == ("2026-01", "2026-09")
+    groceries = next(r for r in matrix["rows"] if r["name"] == "Groceries")
+    assert groceries["average"] == {
+        "amount": "300.00",
+        "gap": "20.00",
+        "gap_ratio": "0.0714",
+        "status": "over",
+    }
+    assert matrix["total"]["average"]["amount"] == "300.00"
+    salaries = next(r for r in matrix["income"] if r["name"] == "Salaries")
+    assert (salaries["average"]["amount"], salaries["average"]["status"]) == (
+        "1000.00",
+        "far_behind",
+    )
+    assert matrix["savings_total"]["average"]["status"] == "none"
+    assert matrix["figures_average"]["rest"] == "700.00"
+
+
+def test_the_matrix_has_no_average_before_a_completed_month(owner_client: TestClient) -> None:
+    _line(owner_client, "Groceries", "-900.00", "2026-10-10")
+    matrix = _get(owner_client, "/matrix", first="2026-10", last="2026-10")
+    assert matrix["average_months"] == []
+    assert (matrix["total"]["average"], matrix["figures_average"]) == (None, None)
+
+
 def test_the_matrix_period_is_checked(owner_client: TestClient) -> None:
     response = owner_client.get(
         "/api/spending/matrix", params={"first": "2026-10", "last": "2026-09"}

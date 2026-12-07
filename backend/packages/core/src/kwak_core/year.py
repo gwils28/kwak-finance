@@ -19,6 +19,7 @@ from kwak_core.budget import (
     month_range,
     target_for,
 )
+from kwak_core.money import quantize
 
 ZERO = Decimal(0)
 _ABOVE = {BudgetStatus.OVER, BudgetStatus.FAR_OVER, BudgetStatus.AHEAD}
@@ -45,6 +46,43 @@ def months_to_date(year: int, today: date) -> list[Month]:
         return []
     last = Month.of(today) if year == today.year else Month(year, 12)
     return month_range(Month(year, 1), last)
+
+
+def completed_months(today: date, first: Month | None) -> list[Month]:
+    """This year's completed months, from the first month with a line (None: no line yet)."""
+    this_month = Month.of(today)
+    to_date = months_to_date(today.year, today)
+    return [m for m in to_date if first is not None and first <= m < this_month]
+
+
+@dataclass(frozen=True)
+class Average:
+    """A monthly average against one target (F-BUD-12)."""
+
+    amount: Decimal
+    gap: Decimal | None
+    gap_ratio: Decimal | None
+    status: BudgetStatus
+
+
+def monthly_average(
+    amounts: Sequence[Decimal],
+    target: Decimal | None,
+    band: Decimal = DEFAULT_BAND,
+    *,
+    minimum: bool = False,
+) -> Average | None:
+    """The average of the months' `amounts`, to the cent; None without a month."""
+    if not amounts:
+        return None
+    amount = quantize(sum(amounts, ZERO) / len(amounts))
+    gap = None if target is None else amount - target
+    return Average(
+        amount,
+        gap,
+        None if gap is None or not target else gap / target,
+        budget_status(amount, target, band, minimum=minimum, critical=CRITICAL_BAND),
+    )
 
 
 def _sum(values: list[Decimal | None]) -> Decimal | None:

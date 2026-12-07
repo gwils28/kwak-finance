@@ -23,13 +23,21 @@ const cell = (
   gap_ratio: gap === null ? null : "0.2000",
   status,
 });
+const average = (amount: string, status = "none", gap = null as string | null) => ({
+  amount,
+  gap,
+  gap_ratio: gap === null ? null : "0.3000",
+  status,
+});
 const matrix = {
   months: [current],
+  average_months: ["2026-01", "2026-02", "2026-03"],
   rows: [
     {
       category_id: groceries.id,
       name: "Groceries",
       target: "50.00",
+      average: average("65.00", "far_over", "15.00"),
       cells: [cell("60.00", "50.00", "over", "10.00")],
     },
   ],
@@ -37,6 +45,7 @@ const matrix = {
     category_id: null,
     name: "Total",
     target: "50.00",
+    average: average("65.00", "far_over", "15.00"),
     cells: [cell("60.00", "50.00", "over")],
   },
   savings: [
@@ -44,6 +53,7 @@ const matrix = {
       category_id: savingsCategory.id,
       name: "Savings",
       target: null,
+      average: average("210.00"),
       cells: [cell("200.00", null, "none")],
     },
   ],
@@ -51,6 +61,7 @@ const matrix = {
     category_id: null,
     name: "Total",
     target: null,
+    average: average("210.00"),
     cells: [cell("200.00", null, "none")],
   },
   income: [
@@ -58,6 +69,7 @@ const matrix = {
       category_id: salaries.id,
       name: "Salaries",
       target: null,
+      average: average("3100.00"),
       cells: [cell("3000.00", null, "none")],
     },
   ],
@@ -65,6 +77,7 @@ const matrix = {
     category_id: null,
     name: "Total",
     target: null,
+    average: average("3100.00"),
     cells: [cell("3000.00", null, "none")],
   },
   figures: [
@@ -78,6 +91,15 @@ const matrix = {
       savings_rate: "0.98",
     },
   ],
+  figures_average: {
+    income: "3100.00",
+    spent: "65.00",
+    saved: "210.00",
+    rest: "2825.00",
+    carried_in: "0.00",
+    carried_out: "0.00",
+    savings_rate: "0.98",
+  },
 } as SpendingMatrixOut;
 
 const year = {
@@ -190,6 +212,45 @@ test.each([
     }
   },
 );
+
+test("the year's monthly average stands next to the target, judged against it", async () => {
+  api();
+  render(<TestApp path="/budget" />);
+
+  const table = await screen.findByRole("table", { name: "Spending by category and month" });
+  const head = within(table).getByRole("columnheader", { name: /Avg 2026/ });
+  expect(head).toHaveAttribute("title", "Average per month, Jan 2026 to Mar 2026");
+  const row = within(table).getByRole("row", { name: /^Groceries/ });
+  const averageCell = within(row).getAllByRole("cell")[1];
+  expect(averageCell).toHaveTextContent("€65+€15 · +30%well over target");
+  expect(averageCell).toHaveClass("bg-budget-critical-bg");
+  const salary = within(table).getByRole("row", { name: /^Salaries/ });
+  expect(within(salary).getAllByRole("cell")[1]).toHaveTextContent(/^€3,100$/);
+  expect(within(table).getByRole("row", { name: /^Rest/ })).toHaveTextContent("+€2,825");
+});
+
+test("without a completed month this year the average is empty", async () => {
+  const bare = (r: SpendingMatrixOut["total"]) => ({ ...r, average: null });
+  api({
+    "GET /api/spending/matrix": () =>
+      Response.json({
+        ...matrix,
+        average_months: [],
+        rows: matrix.rows.map(bare),
+        total: bare(matrix.total),
+        savings: matrix.savings.map(bare),
+        savings_total: bare(matrix.savings_total),
+        income: matrix.income.map(bare),
+        income_total: bare(matrix.income_total),
+        figures_average: null,
+      }),
+  });
+  render(<TestApp path="/budget" />);
+
+  const row = await screen.findByRole("row", { name: /^Groceries/ });
+  expect(within(row).getAllByRole("cell")[1]).toBeEmptyDOMElement();
+  expect(screen.getByText(/No completed month this year yet/)).toBeVisible();
+});
 
 test("the period defaults to the last 3 months and offers the last month alone", async () => {
   const asked: string[] = [];
