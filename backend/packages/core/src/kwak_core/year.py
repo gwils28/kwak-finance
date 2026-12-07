@@ -11,7 +11,6 @@ from decimal import Decimal
 from uuid import UUID
 
 from kwak_core.budget import (
-    CRITICAL_BAND,
     DEFAULT_BAND,
     BudgetStatus,
     Month,
@@ -81,7 +80,7 @@ def monthly_average(
         amount,
         gap,
         None if gap is None or not target else gap / target,
-        budget_status(amount, target, band, minimum=minimum, critical=CRITICAL_BAND),
+        budget_status(amount, target, band, minimum=minimum, months=1),
     )
 
 
@@ -106,7 +105,9 @@ def year_lines(
     lines = []
     for category in category_ids:
         history = targets.get(category, ())
-        target_to_date = _sum([target_for(history, m) for m in to_date])
+        monthly = [target_for(history, m) for m in to_date]
+        target_to_date = _sum(monthly)
+        targeted = sum(t is not None for t in monthly)
         target_full = _sum([target_for(history, Month(year, k)) for k in range(1, 13)])
         spent = sum((spending.get((category, m), ZERO) for m in to_date), ZERO)
         gap = spent - target_to_date if target_to_date is not None else None
@@ -117,7 +118,7 @@ def year_lines(
                 target_for(history, m),
                 band,
                 minimum=minimum,
-                critical=CRITICAL_BAND,
+                months=1,
             )
             for m in completed
         ]
@@ -129,7 +130,7 @@ def year_lines(
                 spent,
                 gap,
                 ratio,
-                budget_status(spent, target_to_date, band, minimum=minimum, critical=CRITICAL_BAND),
+                budget_status(spent, target_to_date, band, minimum=minimum, months=targeted),
                 sum(s in _ABOVE for s in statuses),
                 sum(s is BudgetStatus.ON for s in statuses),
                 sum(s in _BELOW for s in statuses),

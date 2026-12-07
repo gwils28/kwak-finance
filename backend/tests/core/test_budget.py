@@ -5,7 +5,6 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 from kwak_core.budget import (
-    CRITICAL_BAND,
     BudgetStatus,
     Month,
     budget_status,
@@ -63,25 +62,71 @@ def test_an_objective_is_a_minimum(saved: str, objective: str | None, status: Bu
 @pytest.mark.parametrize(
     ("amount", "target", "minimum", "status"),
     [
-        ("125.00", "100", False, BudgetStatus.OVER),
-        ("125.01", "100", False, BudgetStatus.FAR_OVER),
+        ("160.00", "100", False, BudgetStatus.OVER),
+        ("160.01", "100", False, BudgetStatus.FAR_OVER),
+        ("40.00", "20", False, BudgetStatus.OVER),
+        ("40.01", "20", False, BudgetStatus.FAR_OVER),
+        ("2110.00", "1400", False, BudgetStatus.OVER),
+        ("2110.01", "1400", False, BudgetStatus.FAR_OVER),
         ("0", "100", False, BudgetStatus.UNDER),
-        ("1", "0", False, BudgetStatus.FAR_OVER),
-        ("75.00", "100", True, BudgetStatus.BEHIND),
-        ("74.99", "100", True, BudgetStatus.FAR_BEHIND),
+        ("10.00", "0", False, BudgetStatus.OVER),
+        ("10.01", "0", False, BudgetStatus.FAR_OVER),
+        ("40.00", "100", True, BudgetStatus.BEHIND),
+        ("39.99", "100", True, BudgetStatus.FAR_BEHIND),
+        ("0", "20", True, BudgetStatus.BEHIND),
+        ("-0.01", "20", True, BudgetStatus.FAR_BEHIND),
         ("200", "100", True, BudgetStatus.AHEAD),
-        ("-1", "0", True, BudgetStatus.FAR_BEHIND),
+        ("-10.01", "0", True, BudgetStatus.FAR_BEHIND),
         ("50", None, True, BudgetStatus.NONE),
     ],
 )
-def test_the_wrong_side_of_a_target_is_critical_beyond_25_percent(
+def test_the_wrong_side_of_a_target_is_critical_beyond_half_of_it_and_10_euros(
     amount: str, target: str | None, minimum: bool, status: BudgetStatus
 ) -> None:
     wanted = None if target is None else D(target)
-    assert budget_status(D(amount), wanted, critical=CRITICAL_BAND, minimum=minimum) is status
+    assert budget_status(D(amount), wanted, months=1, minimum=minimum) is status
 
 
-def test_without_a_critical_band_nothing_is_critical() -> None:
+@pytest.mark.parametrize(
+    ("amount", "target", "maximum", "minimum"),
+    [
+        ("90.00", "100", BudgetStatus.ON, BudgetStatus.ON),
+        ("110.00", "100", BudgetStatus.ON, BudgetStatus.ON),
+        ("89.99", "100", BudgetStatus.UNDER, BudgetStatus.BEHIND),
+        ("110.01", "100", BudgetStatus.OVER, BudgetStatus.AHEAD),
+        ("26.00", "20", BudgetStatus.ON, BudgetStatus.ON),
+        ("26.01", "20", BudgetStatus.OVER, BudgetStatus.AHEAD),
+        ("1475.00", "1400", BudgetStatus.ON, BudgetStatus.ON),
+        ("1475.01", "1400", BudgetStatus.OVER, BudgetStatus.AHEAD),
+        ("5.00", "0", BudgetStatus.ON, BudgetStatus.ON),
+        ("5.01", "0", BudgetStatus.OVER, BudgetStatus.AHEAD),
+    ],
+)
+def test_a_month_is_on_target_within_5_percent_and_5_euros(
+    amount: str, target: str, maximum: BudgetStatus, minimum: BudgetStatus
+) -> None:
+    assert budget_status(D(amount), D(target), months=1) is maximum
+    assert budget_status(D(amount), D(target), months=1, minimum=True) is minimum
+
+
+def test_a_refund_on_a_zero_target_is_on_target() -> None:
+    assert budget_status(D("-50"), D("0"), months=1) is BudgetStatus.ON
+
+
+@given(
+    target=st.decimals(0, 10_000, places=2),
+    gap=st.decimals(0, 10, places=2),
+    minimum=st.booleans(),
+)
+def test_a_gap_of_10_euros_or_less_is_never_critical(
+    target: Decimal, gap: Decimal, minimum: bool
+) -> None:
+    amount = target - gap if minimum else target + gap
+    status = budget_status(amount, target, minimum=minimum, months=1)
+    assert status not in {BudgetStatus.FAR_OVER, BudgetStatus.FAR_BEHIND}
+
+
+def test_without_months_nothing_is_critical() -> None:
     # The goals' statuses (F-GOAL-4) have no critical step.
     assert budget_status(D("10"), D("100"), minimum=True) is BudgetStatus.BEHIND
     assert budget_status(D("500"), D("100")) is BudgetStatus.OVER
@@ -212,7 +257,7 @@ def test_savings_have_their_own_section_and_total_apart_from_spending() -> None:
     assert total.cells[0].status is BudgetStatus.BEHIND
     livret, pea = matrix.savings[1], matrix.savings[2]
     assert (livret.cells[0].status, pea.cells[0].status) == (
-        BudgetStatus.FAR_BEHIND,
+        BudgetStatus.BEHIND,
         BudgetStatus.ON,
     )
 

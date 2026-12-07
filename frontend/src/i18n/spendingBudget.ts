@@ -48,7 +48,7 @@ export const spendingBudgetEn = {
     none: "no target",
   },
   legend:
-    "Spending: green more than 5 % under the target, burnt orange more than 5 % over it, terracotta more than 25 % over. Income and savings, the other way round: green more than 5 % above the target, burnt orange more than 5 % below it, terracotta more than 25 % below. Grey: within 5 %. No colour: no target that month.",
+    "Grey: on target, within 5 % plus €5 either way. Beyond that, spending is green under the target and burnt orange over it; income and savings, the other way round, are green above it and burnt orange below it. Terracotta: on the wrong side by more than half the target plus €10. No colour: no target that month.",
   editor: {
     title: (name: string) => `Monthly target of ${name}`,
     objectiveTitle: (name: string) => `Monthly savings objective of ${name}`,
@@ -132,7 +132,7 @@ export const spendingBudgetFr: typeof spendingBudgetEn = {
     none: "pas de cible",
   },
   legend:
-    "Dépenses : vert à plus de 5 % sous la cible, orange brûlé à plus de 5 % au-dessus, terre cuite à plus de 25 % au-dessus. Revenus et épargne, à l'inverse : vert à plus de 5 % au-dessus de la cible, orange brûlé à plus de 5 % en dessous, terre cuite à plus de 25 % en dessous. Gris : à 5 % près. Sans couleur : pas de cible ce mois-là.",
+    "Gris : dans la cible, à 5 % + 5 € près. Au-delà, les dépenses sont vertes sous la cible et orange brûlé au-dessus ; à l'inverse, les revenus et l'épargne sont verts au-dessus et orange brûlé en dessous. Terre cuite : du mauvais côté de plus de la moitié de la cible + 10 €. Sans couleur : pas de cible ce mois-là.",
   editor: {
     title: (name) => `Cible mensuelle de ${name}`,
     objectiveTitle: (name) => `Cible d'épargne mensuelle de ${name}`,
