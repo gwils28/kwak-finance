@@ -32,7 +32,7 @@ export function goalAnalysisQuery(scope: Scope, horizon: number, allAssets = fal
 
 /** The goals space's Analysis tab (spec §4.12): the points to look at, then the goals against
  * the capacity, on a timeline, by risk, where their money sits and month by month. */
-export function AnalysisPage({ initialScope = "household" }: { initialScope?: Scope }) {
+export function AnalysisPage({ initialScope = "mine" }: { initialScope?: Scope }) {
   const { t } = useI18n();
   const a = t.goalAnalysis;
   // The Pyramid's link carries its scope, so the points counted there are the ones shown.

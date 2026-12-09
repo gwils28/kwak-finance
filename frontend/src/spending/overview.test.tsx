@@ -324,8 +324,8 @@ test("the overview leads with net worth, in the wealth's scope", async () => {
   const tile = await screen.findByRole("region", { name: "Net worth" });
   expect(tile).toHaveTextContent("€8,400");
   expect(tile).toHaveTextContent("+€650 · +8% vs last month");
-  expect(asked[0]?.searchParams.get("scope")).toBe("household");
-  expect(screen.getByLabelText("Wealth and goals")).toHaveValue("household");
+  expect(asked[0]?.searchParams.get("scope")).toBe("mine");
+  expect(screen.getByLabelText("Wealth and goals")).toHaveValue("mine");
 });
 
 test("the overview reads in French", async () => {

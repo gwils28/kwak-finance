@@ -162,7 +162,7 @@ const goalAnalysisRoute = createRoute({
     SCOPES.includes(search.scope as Scope) ? { scope: search.scope as Scope } : {},
   component: function GoalAnalysis() {
     const { scope } = goalAnalysisRoute.useSearch();
-    return <GoalAnalysisPage key={scope ?? "household"} initialScope={scope} />;
+    return <GoalAnalysisPage key={scope ?? "mine"} initialScope={scope} />;
   },
 });
 

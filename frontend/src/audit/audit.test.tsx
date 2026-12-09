@@ -152,7 +152,7 @@ function api(respond: (body: { audience: string; language: string }) => AuditOut
 }
 
 test("the wealth tab leads to the banker's document, printed and logged", async () => {
-  const calls = api(() => auditOut());
+  const calls = api(() => auditOut({ scope: "mine" }));
   const print = vi.fn();
   vi.stubGlobal("print", print);
   render(<TestApp path="/wealth" />);
@@ -161,6 +161,9 @@ test("the wealth tab leads to the banker's document, printed and logged", async 
   await user.click(within(tabs).getByRole("link", { name: "Audit" }));
 
   const doc = await screen.findByRole("article");
+  expect(calls.find((c) => c.route === "POST /api/audit-document")?.body).toMatchObject({
+    scope: "mine",
+  });
   expect(
     within(doc).getByRole("heading", { name: "Financial file for a mortgage application" }),
   ).toBeInTheDocument();
@@ -189,7 +192,7 @@ test("the wealth tab leads to the banker's document, printed and logged", async 
   await waitFor(() =>
     expect(calls.find((c) => c.route === "POST /api/audit-document/issued")?.body).toEqual({
       audience: "banker",
-      scope: "household",
+      scope: "mine",
       start: "2026-09",
       end: "2026-10",
       how: "print",

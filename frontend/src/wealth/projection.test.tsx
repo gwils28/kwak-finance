@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { fakeApi, owner } from "../test/fakeApi";
@@ -338,6 +338,21 @@ test("the savings can come from the history or from the contributions alone", as
   await waitFor(() =>
     expect(calls.find((c) => c.route === "PUT /api/projection/contributions")?.body).toMatchObject({
       savings_source: "measured",
+    }),
+  );
+});
+
+test("the simulator starts on my own wealth", async () => {
+  const calls = simulator();
+  render(<TestApp path="/wealth/projection" />);
+  const scope = await screen.findByRole("group", { name: "Scope" });
+  expect(within(scope).getByRole("button", { name: "Mine" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await waitFor(() =>
+    expect(calls.find((c) => c.route === "POST /api/projection/run")?.body).toMatchObject({
+      scope: "mine",
     }),
   );
 });
