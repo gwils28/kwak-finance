@@ -103,7 +103,7 @@ export function AuditPage() {
     withholding: useId(),
   };
   const [audience, setAudience] = useState<Audience>("banker");
-  const [scope, setScope] = useState<Scope>("household");
+  const [scope, setScope] = useState<Scope>("mine");
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [language, setLanguage] = useState<Language>(user.language ?? uiLanguage);

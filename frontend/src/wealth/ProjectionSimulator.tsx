@@ -154,7 +154,7 @@ export function ProjectionSimulator() {
   /** The source as chosen; null: declared once a contribution exists, else measured. */
   const [source, setSource] = useState<SavingsSource | null>(null);
   const [years, setYears] = useState(DEFAULT_YEARS);
-  const [scope, setScope] = useState<Scope>("household");
+  const [scope, setScope] = useState<Scope>("mine");
   const [euros, setEuros] = useState<"today" | "current">("today");
   const [view, setView] = useState<View>("parts");
   const [rate, setRate] = useState("4");

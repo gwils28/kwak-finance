@@ -767,7 +767,7 @@ test("the pyramid counts the points to look at and leads to them", async () => {
   api(owner, goals, { ...noPoints, points: { shown: [unfunded], more: [unfunded] } });
   render(<TestApp path="/goals" />);
   const link = await screen.findByRole("link", { name: "2 points to look at" });
-  expect(link).toHaveAttribute("href", "/goals/analysis?scope=household");
+  expect(link).toHaveAttribute("href", "/goals/analysis?scope=mine");
 });
 
 test("the pyramid shows no link when there is nothing to look at", async () => {

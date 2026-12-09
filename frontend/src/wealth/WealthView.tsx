@@ -36,7 +36,7 @@ export type WealthView = ReturnType<typeof useWealthView>;
  * left out (the analysis only, F-WLT-6), and the matrix.
  */
 export function useWealthView() {
-  const [scope, setScope] = useState<Scope>("household");
+  const [scope, setScope] = useState<Scope>("mine");
   const [period, setPeriod] = useState<Period | null>(null);
   // The months being typed, shown even while incomplete or wrong.
   const [draft, setDraft] = useState<Period | null>(null);

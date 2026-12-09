@@ -34,7 +34,7 @@ export function GoalsPage() {
   const { t } = useI18n();
   const g = t.goals;
   const { data: user } = useSuspenseQuery(meQuery);
-  const [scope, setScope] = useState<Scope>("household");
+  const [scope, setScope] = useState<Scope>("mine");
   const [panel, setPanel] = useState<"new" | "settings" | null>(null);
   // Archived and cancelled goals stay out of sight until asked for (F-GOAL-8).
   const [showClosed, setShowClosed] = useState(false);

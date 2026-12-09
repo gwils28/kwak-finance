@@ -580,6 +580,8 @@ test("the view follows the scope", async () => {
   render(<TestApp path="/wealth" />);
   const user = userEvent.setup();
   await screen.findByRole("option", { name: "Joint" });
+  expect(screen.getByLabelText("Scope")).toHaveValue("mine");
+  expect(asked[0]?.searchParams.get("scope")).toBe("mine");
   await user.selectOptions(screen.getByLabelText("Scope"), "joint");
   await vi.waitFor(() => expect(asked.at(-1)?.searchParams.get("scope")).toBe("joint"));
 });

@@ -21,7 +21,7 @@ export function HomePage() {
   const { t } = useI18n();
   const ids = { month: useId(), scope: useId() };
   const [month, setMonth] = useState(thisMonth());
-  const [scope, setScope] = useState<Scope>("household");
+  const [scope, setScope] = useState<Scope>("mine");
   const { data: user } = useSuspenseQuery(meQuery);
 
   return (
