@@ -7,6 +7,9 @@ def test_the_spending_defaults_are_flat_with_one_savings_category() -> None:
     assert [d.name(Language.FR) for d in savings] == ["Épargne"]
     one_off = [d.name(Language.FR) for d in DEFAULT_SPENDING_CATEGORIES if d.one_off]
     assert one_off == ["Logement", "Abonnements"]
+    essential = [d.name(Language.FR) for d in DEFAULT_SPENDING_CATEGORIES if d.essential]
+    assert essential == ["Logement", "Courses", "Transport", "Enfants", "Santé"]
+    assert all(d.kind is CategoryKind.EXPENSE for d in DEFAULT_SPENDING_CATEGORIES if d.essential)
     assert "Foyer" in [d.name(Language.FR) for d in DEFAULT_SPENDING_CATEGORIES]
 
 

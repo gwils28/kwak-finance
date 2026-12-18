@@ -94,15 +94,16 @@ function useSaid(point: PointOut, data: GoalAnalysisOut): Said {
       const months = numberFormat({ maximumFractionDigits: 1 }).format(Number(f.months ?? 0));
       // Several precaution goals to fill first are judged together, under no goal's name.
       const covers = goal
-        ? a.precautionLow(goal, months, eur(f.monthly_fixed))
-        : a.precautionLowAll(months, eur(f.monthly_fixed));
+        ? a.precautionLow(goal, months, eur(f.monthly_base))
+        : a.precautionLowAll(months, eur(f.monthly_base));
+      const short = Number(f.history_months ?? 3) < 3;
       return {
         fact: `${covers} ${
           point.severity === "warning"
             ? a.precautionLowWarning(amount)
             : a.precautionLowInfo(amount)
         }`,
-        why: a.precautionLowWhy,
+        why: short ? `${a.precautionLowWhy} ${a.precautionLowShortHistory}` : a.precautionLowWhy,
         link: goalLink || (
           <Link to="/goals" className="text-accent hover:underline">
             {a.precautionLowAction}

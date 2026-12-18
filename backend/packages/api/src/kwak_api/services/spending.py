@@ -53,6 +53,7 @@ def seed_categories(db: Session, household_id: UUID, language: Language = Langua
             kind=default.kind,
             preset=default.preset,
             one_off=default.one_off,
+            essential=default.essential,
             position=position,
         )
         for position, default in enumerate(DEFAULT_SPENDING_CATEGORIES)
@@ -139,6 +140,7 @@ def restore_categories(db: Session, household_id: UUID, language: Language) -> i
         if default.name(language).casefold() not in have:
             category = create_category(db, household_id, default.name(language), default.kind)
             category.one_off = default.one_off
+            category.essential = default.essential
             category.preset = default.preset
             added += 1
     db.flush()
@@ -264,6 +266,7 @@ def fixed_expenses(db: Session, household_id: UUID) -> list[FixedExpense]:
         db.scalars(
             select(FixedExpense)
             .where(FixedExpense.household_id == household_id)
+            .options(selectinload(FixedExpense.category))
             .order_by(FixedExpense.day, FixedExpense.label)
         )
     )

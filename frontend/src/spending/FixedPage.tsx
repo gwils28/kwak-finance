@@ -115,7 +115,14 @@ export function FixedPage() {
                     key={item.id}
                     className={`border-t border-border ${item.paused || ended ? "text-muted" : ""}`}
                   >
-                    <td className="px-2 py-2">{item.label}</td>
+                    <td className="px-2 py-2">
+                      {item.label}
+                      {item.mandatory && (
+                        <span className="ml-2 rounded border border-border px-1.5 py-0.5 text-xs text-muted">
+                          {f.mandatoryBadge}
+                        </span>
+                      )}
+                    </td>
                     <td className="px-2 py-2">{nameOf(item.category_id)}</td>
                     <td className="px-2 py-2 text-right font-mono tabular-nums">
                       {formatEur(negate(item.amount))}
@@ -198,6 +205,17 @@ function FixedForm({
   const [first, setFirst] = useState(item?.first_month ?? thisMonth());
   const [last, setLast] = useState(item?.last_month ?? "");
   const [paused, setPaused] = useState(item?.paused ?? false);
+  // F-FIX-5: null follows the category, so a new one shows its category's answer until touched.
+  // An existing one that answers as its category has no choice of its own either.
+  const essential = (categoryId: string) => {
+    const found = categories.find((c) => c.id === categoryId);
+    return found?.kind === "expense" && found.essential;
+  };
+  const [mandatory, setMandatory] = useState<boolean | null>(
+    item && item.mandatory !== essential(item.category_id) ? item.mandatory : null,
+  );
+  const isMandatory = mandatory ?? essential(category);
+  const canBeMandatory = categories.find((c) => c.id === category)?.kind !== "savings";
   const [error, setError] = useState<string | null>(null);
 
   const submit = async (event: FormEvent) => {
@@ -216,6 +234,8 @@ function FixedForm({
       first_month: first,
       last_month: last || null,
       paused,
+      // Money put aside is never mandatory.
+      mandatory: canBeMandatory ? mandatory : null,
     };
     try {
       if (item) await replaceFixed({ path: { fixed_id: item.id }, body, throwOnError: true });
@@ -333,6 +353,22 @@ function FixedForm({
         <input type="checkbox" checked={paused} onChange={(e) => setPaused(e.target.checked)} />
         {f.paused}
       </label>
+      {canBeMandatory && (
+        <div className="flex flex-col gap-1 self-center text-sm sm:col-span-2">
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={isMandatory}
+              aria-describedby={`${id}-mandatory-hint`}
+              onChange={(e) => setMandatory(e.target.checked)}
+            />
+            {f.mandatory}
+          </label>
+          <span id={`${id}-mandatory-hint`} className="text-xs text-muted">
+            {f.mandatoryHint}
+          </span>
+        </div>
+      )}
       <div className="flex flex-col gap-3 sm:col-span-2 lg:col-span-4">
         <ErrorAlert message={error} />
         <div className="flex gap-3">

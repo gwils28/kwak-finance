@@ -1214,6 +1214,10 @@ export type FixedIn = {
      */
     last_month?: string | null;
     /**
+     * Mandatory
+     */
+    mandatory?: boolean | null;
+    /**
      * Paused
      */
     paused?: boolean;
@@ -1283,6 +1287,10 @@ export type FixedOut = {
      * Last Month
      */
     last_month: string | null;
+    /**
+     * Mandatory
+     */
+    mandatory: boolean;
     /**
      * Paused
      */
@@ -1889,6 +1897,20 @@ export type GoalDetailOut = {
      * Months
      */
     months: Array<GoalMonthOut>;
+};
+
+/**
+ * GoalEssentialCategoryOut
+ */
+export type GoalEssentialCategoryOut = {
+    /**
+     * Monthly
+     */
+    monthly: string;
+    /**
+     * Name
+     */
+    name: string;
 };
 
 /**
@@ -2971,13 +2993,29 @@ export type PrecautionProposalOut = {
      */
     amount: string;
     /**
+     * Categories
+     */
+    categories: Array<GoalEssentialCategoryOut>;
+    /**
+     * History Months
+     */
+    history_months: number;
+    /**
      * Items
      */
     items: Array<GoalFixedItemOut>;
     /**
+     * Monthly Base
+     */
+    monthly_base: string;
+    /**
      * Monthly Fixed
      */
     monthly_fixed: string;
+    /**
+     * Monthly Variable
+     */
+    monthly_variable: string;
     /**
      * Months
      */
@@ -3947,6 +3985,10 @@ export type SpendingCategoryIn = {
  */
 export type SpendingCategoryOut = {
     /**
+     * Essential
+     */
+    essential: boolean;
+    /**
      * Id
      */
     id: string;
@@ -3969,6 +4011,10 @@ export type SpendingCategoryOut = {
  * SpendingCategoryPatch
  */
 export type SpendingCategoryPatch = {
+    /**
+     * Essential
+     */
+    essential?: boolean | null;
     /**
      * Name
      */

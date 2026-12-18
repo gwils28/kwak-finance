@@ -5,7 +5,14 @@ import type { FixedOut } from "../api/generated";
 import { en } from "../i18n/en";
 import { fakeApi, owner } from "../test/fakeApi";
 import { TestApp } from "../test/TestApp";
-import { groceries, home, housing, spendingCategories, spendingHandlers } from "./fixtures";
+import {
+  groceries,
+  home,
+  housing,
+  savingsCategory,
+  spendingCategories,
+  spendingHandlers,
+} from "./fixtures";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -21,6 +28,7 @@ const rentItem: FixedOut = {
   first_month: "2026-01",
   last_month: null,
   paused: false,
+  mandatory: true,
 };
 
 function api(extra: Record<string, Handler> = {}, user = owner) {
@@ -104,9 +112,47 @@ test("a fixed expense is added as an outflow", async () => {
       day: 31,
       last_month: null,
       paused: false,
+      // Untouched: it follows its category.
+      mandatory: null,
     }),
   );
   expect(await screen.findByText("Fixed expense saved.")).toBeVisible();
+});
+
+test("a fixed expense is mandatory as its category, unless its form says otherwise", async () => {
+  const calls = api({
+    "POST /api/spending/fixed": (body) =>
+      Response.json({ ...rentItem, id: "f2", ...(body as object) }, { status: 201 }),
+  });
+  render(<TestApp path="/spending/fixed" />);
+  // The list says which ones count.
+  expect(
+    within(await screen.findByRole("row", { name: /Rent/ })).getByText("mandatory"),
+  ).toBeVisible();
+
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Add a fixed expense" }));
+  const mandatory = screen.getByRole("checkbox", { name: "Mandatory" });
+  expect(mandatory).not.toBeChecked();
+  await user.selectOptions(screen.getByLabelText("Category"), home.id);
+  expect(mandatory).not.toBeChecked();
+  await user.selectOptions(screen.getByLabelText("Category"), housing.id);
+  expect(mandatory).toBeChecked();
+  // Money put aside is never mandatory: no box to tick.
+  await user.selectOptions(screen.getByLabelText("Category"), savingsCategory.id);
+  expect(screen.queryByRole("checkbox", { name: "Mandatory" })).toBeNull();
+  await user.selectOptions(screen.getByLabelText("Category"), housing.id);
+  await user.type(screen.getByLabelText("Label"), "TV box");
+  await user.type(screen.getByLabelText("Amount"), "20");
+  await user.click(screen.getByRole("checkbox", { name: "Mandatory" }));
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await vi.waitFor(() =>
+    expect(calls.find((c) => c.route === "POST /api/spending/fixed")?.body).toMatchObject({
+      label: "TV box",
+      category_id: housing.id,
+      mandatory: false,
+    }),
+  );
 });
 
 test("the fixed expense's category list has no empty income group", async () => {
@@ -155,6 +201,47 @@ test("the categories are grouped by kind, renamed in place, one-off for expenses
     expect(
       calls.find((c) => c.route === "PATCH /api/spending/categories/c-groceries")?.body,
     ).toEqual({ name: "Food" }),
+  );
+});
+
+test("an edited fixed expense with no choice of its own follows its new category", async () => {
+  const calls = api({
+    "PUT /api/spending/fixed/f-rent": (body) => Response.json({ ...rentItem, ...(body as object) }),
+  });
+  render(<TestApp path="/spending/fixed" />);
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "Change Rent" }));
+  const mandatory = screen.getByRole("checkbox", { name: "Mandatory" });
+  expect(mandatory).toBeChecked();
+  await user.selectOptions(screen.getByLabelText("Category"), home.id);
+  expect(mandatory).not.toBeChecked();
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await vi.waitFor(() =>
+    expect(calls.find((c) => c.route === "PUT /api/spending/fixed/f-rent")?.body).toMatchObject({
+      category_id: home.id,
+      mandatory: null,
+    }),
+  );
+});
+
+test("an expense category is marked essential, a savings one never", async () => {
+  const calls = api({
+    "PATCH /api/spending/categories/c-home": (body) =>
+      Response.json({ ...home, ...(body as object) }),
+  });
+  render(<TestApp path="/spending/categories" />);
+
+  const expenses = await screen.findByRole("region", { name: "Expense categories" });
+  const savings = screen.getByRole("region", { name: "Savings categories" });
+  expect(within(savings).queryByLabelText("Essential")).toBeNull();
+  const boxes = within(expenses).getAllByLabelText("Essential");
+  // Housing, Groceries, Home
+  expect(boxes.map((b) => (b as HTMLInputElement).checked)).toEqual([true, true, false]);
+  await userEvent.setup().click(boxes[2] as HTMLElement);
+  await vi.waitFor(() =>
+    expect(calls.find((c) => c.route === "PATCH /api/spending/categories/c-home")?.body).toEqual({
+      essential: true,
+    }),
   );
 });
 

@@ -15,6 +15,7 @@ from fastapi import APIRouter, HTTPException, Query, status
 from kwak_core.audit import AuditAction
 from kwak_core.budget import Month
 from kwak_core.categories import CategoryKind
+from kwak_core.essentials import kept_choice
 from kwak_core.fixed import FixedFrequency, FixedStatus
 from kwak_core.labels import remembered_category, suggest
 from kwak_core.money import require_cents
@@ -74,11 +75,19 @@ class SpendingCategoryOut(BaseModel):
     name: str
     kind: CategoryKind
     one_off: bool
+    essential: bool
     position: int
 
     @classmethod
     def of(cls, c: SpendingCategory) -> "SpendingCategoryOut":
-        return cls(id=c.id, name=c.name, kind=c.kind, one_off=c.one_off, position=c.position)
+        return cls(
+            id=c.id,
+            name=c.name,
+            kind=c.kind,
+            one_off=c.one_off,
+            essential=c.essential,
+            position=c.position,
+        )
 
 
 class SpendingCategoryIn(BaseModel):
@@ -89,6 +98,7 @@ class SpendingCategoryIn(BaseModel):
 class SpendingCategoryPatch(BaseModel):
     name: Name | None = None
     one_off: bool | None = None
+    essential: bool | None = None
 
 
 def _category(db: Db, user_session: CurrentSession, category_id: UUID) -> SpendingCategory:
@@ -125,6 +135,10 @@ def update_spending_category(
         if category.kind is not CategoryKind.EXPENSE:
             raise _unprocessable("only an expense category can be one-off")
         category.one_off = body.one_off
+    if body.essential is not None:
+        if category.kind is not CategoryKind.EXPENSE:
+            raise _unprocessable("only an expense category can be essential")
+        category.essential = body.essential
     if body.name is not None:
         category.name = " ".join(body.name.split())
     try:
@@ -405,6 +419,8 @@ class FixedIn(BaseModel):
     first_month: MonthText
     last_month: MonthText | None = None
     paused: bool = False
+    mandatory: bool | None = None
+    """F-FIX-5: None follows its category."""
 
 
 class FixedOut(BaseModel):
@@ -417,6 +433,9 @@ class FixedOut(BaseModel):
     first_month: str
     last_month: str | None
     paused: bool
+    mandatory: bool
+    """Whether it counts in the essential monthly base (F-FIX-5), its category's answer when it
+    has none of its own."""
 
     @classmethod
     def of(cls, item: FixedExpense) -> "FixedOut":
@@ -430,6 +449,7 @@ class FixedOut(BaseModel):
             first_month=str(Month.of(item.first_month)),
             last_month=str(Month.of(item.last_month)) if item.last_month else None,
             paused=item.paused,
+            mandatory=item.is_mandatory,
         )
 
 
@@ -445,6 +465,13 @@ def _fill_fixed(db: Db, user_session: CurrentSession, item: FixedExpense, body: 
         raise _unprocessable("its last month cannot come before its first")
     item.label, item.category_id, item.amount = body.label, category.id, body.amount
     item.frequency, item.day, item.paused = body.frequency, body.day, body.paused
+    if category.kind is not CategoryKind.EXPENSE:
+        if body.mandatory:
+            raise _unprocessable("money put aside is never mandatory: only an expense can be")
+        item.mandatory = None
+    else:
+        item.mandatory = kept_choice(body.mandatory, category_essential=category.essential)
+    item.category = category
     item.first_month = first.first_day()
     item.last_month = last.first_day() if last else None
     db.add(item)

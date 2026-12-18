@@ -396,12 +396,25 @@ class GoalFixedItemOut(BaseModel):
     monthly: Decimal
 
 
+class GoalEssentialCategoryOut(BaseModel):
+    name: str
+    monthly: Decimal
+    """Its average month of variable spending."""
+
+
 class PrecautionProposalOut(BaseModel):
     months: int
+    monthly_base: Decimal
+    """The essential monthly base (F-GOAL-2): the two parts below."""
     monthly_fixed: Decimal
-    """The monthly equivalent of the active recurring expense items."""
+    """The monthly equivalent of the mandatory fixed expenses."""
+    monthly_variable: Decimal
+    """The essential categories' average variable spending; zero while the history is short."""
+    history_months: int
+    """The complete months the averages are taken on: below 3, the variable part is left out."""
     amount: Decimal
     items: list[GoalFixedItemOut]
+    categories: list[GoalEssentialCategoryOut]
 
 
 @router.get("/lines")
@@ -430,22 +443,25 @@ def precaution_proposal(
         Scope.HOUSEHOLD
     ),
 ) -> PrecautionProposalOut:
-    """A target for the precaution: months of fixed expenses (F-GOAL-2)."""
-    items = service.fixed_items(db, user_session.user, now.date())
-    monthly = core.fixed_expenses((i.frequency, -i.amount) for i in items)
+    """A target for the precaution: months of the essential monthly base (F-GOAL-2)."""
+    base = service.essential_base(db, user_session.user, now.date())
     try:
-        amount = core.precaution_proposal(monthly, months)
+        amount = core.precaution_proposal(base.monthly, months)
     except core.GoalError as exc:
         raise _unprocessable(str(exc)) from None
     return PrecautionProposalOut(
         months=months,
-        monthly_fixed=monthly,
+        monthly_base=base.monthly,
+        monthly_fixed=base.monthly_fixed,
+        monthly_variable=base.monthly_variable,
+        history_months=base.history_months,
         amount=amount,
+        categories=[GoalEssentialCategoryOut(name=n, monthly=m) for n, m in base.categories],
         items=[
             GoalFixedItemOut(
                 label=i.label, frequency=i.frequency, amount=quantize(i.amount), monthly=i.monthly
             )
-            for i in items
+            for i in base.items
         ],
     )
 

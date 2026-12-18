@@ -17,7 +17,7 @@ import { byKind, refreshSpending, spendingCategoriesQuery } from "./queries";
 
 const field = "rounded-md border border-border bg-surface px-3 py-2";
 
-/** The spending categories (F-CAT-1, 4, 6): one level, expense, savings or income. */
+/** The spending categories (F-CAT-1, 4, 6, 7): one level, expense, savings or income. */
 export function CategoriesPage() {
   const { t } = useI18n();
   const c = t.spending.categoriesPage;
@@ -156,6 +156,25 @@ function CategoryRow({
               }
             />
             {c.oneOff}
+          </label>
+        )}
+        {category.kind === "expense" && (
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={category.essential}
+              onChange={(e) =>
+                void run(async () => {
+                  await updateSpendingCategory({
+                    path,
+                    body: { essential: e.target.checked },
+                    throwOnError: true,
+                  });
+                  return c.saved;
+                })
+              }
+            />
+            {c.essential}
           </label>
         )}
         <Button

@@ -69,6 +69,8 @@ def test_a_new_household_has_the_flat_default_categories(owner_client: TestClien
     assert kinds["Refunds"] == ("income", False)
     assert kinds["Housing"] == ("expense", True)
     assert kinds["Groceries"] == ("expense", False)
+    essential = [c["name"] for c in categories if c["essential"]]
+    assert essential == ["Housing", "Groceries", "Transport", "Children", "Health"]
 
 
 def test_add_rename_and_mark_a_category_one_off(owner_client: TestClient) -> None:
@@ -84,6 +86,24 @@ def test_add_rename_and_mark_a_category_one_off(owner_client: TestClient) -> Non
     )
     assert response.status_code == 200, response.text
     assert (response.json()["name"], response.json()["one_off"]) == ("Animals", True)
+
+
+def test_mark_a_category_essential_but_not_a_savings_one(owner_client: TestClient) -> None:
+    cats = _categories(owner_client)
+    assert cats["Leisure"]["essential"] is False
+    response = owner_client.patch(
+        f"/api/spending/categories/{cats['Leisure']['id']}",
+        json={"essential": True},
+        headers=csrf(owner_client),
+    )
+    assert response.status_code == 200, response.text
+    assert (response.json()["essential"], response.json()["one_off"]) == (True, False)
+    response = owner_client.patch(
+        f"/api/spending/categories/{cats['Savings']['id']}",
+        json={"essential": True},
+        headers=csrf(owner_client),
+    )
+    assert response.status_code == 422
 
 
 def test_a_savings_category_cannot_be_one_off(owner_client: TestClient) -> None:
@@ -406,6 +426,58 @@ def test_confirm_skip_and_hand_match_occurrences(owner_client: TestClient) -> No
         f"/api/spending/fixed/{netflix['id']}/skips/2026-10", headers=csrf(owner_client)
     )
     assert {o["label"]: o["status"] for o in _occurrences(owner_client)}["Netflix"] == "to_confirm"
+
+
+def test_a_fixed_expense_is_mandatory_as_its_category_unless_it_says_otherwise(
+    owner_client: TestClient,
+) -> None:
+    def mandatory() -> dict[str, bool]:
+        return {i["label"]: i["mandatory"] for i in owner_client.get("/api/spending/fixed").json()}
+
+    _fixed(owner_client, "Rent", "-950.00", "Housing")
+    _fixed(owner_client, "Netflix", "-13.49", "Subscriptions")
+    _fixed(owner_client, "Box TV", "-20.00", "Housing", mandatory=False)
+    _fixed(owner_client, "Phone", "-15.00", "Subscriptions", mandatory=True)
+    same = _fixed(owner_client, "Gym", "-30.00", "Leisure", mandatory=False)
+    assert same["mandatory"] is False
+    assert mandatory() == {
+        "Rent": True,
+        "Netflix": False,
+        "Box TV": False,
+        "Phone": True,
+        "Gym": False,
+    }
+    # The category changes: those with no choice of their own follow it (the gym's "no" was
+    # its category's, so it was not kept).
+    for name, essential in (("Subscriptions", True), ("Housing", False), ("Leisure", True)):
+        response = owner_client.patch(
+            f"/api/spending/categories/{_categories(owner_client)[name]['id']}",
+            json={"essential": essential},
+            headers=csrf(owner_client),
+        )
+        assert response.status_code == 200, response.text
+    assert mandatory() == {
+        "Rent": False,
+        "Netflix": True,
+        "Box TV": False,
+        "Phone": True,
+        "Gym": True,
+    }
+
+
+def test_a_fixed_expense_put_aside_is_never_mandatory(owner_client: TestClient) -> None:
+    assert _fixed(owner_client, "Livret", "-200.00", "Savings")["mandatory"] is False
+    assert _fixed(owner_client, "PEL", "-50.00", "Savings", mandatory=False)["mandatory"] is False
+    body = {
+        "label": "PEA",
+        "category_id": _categories(owner_client)["Savings"]["id"],
+        "amount": "-100.00",
+        "frequency": "monthly",
+        "day": 1,
+        "first_month": "2026-01",
+        "mandatory": True,
+    }
+    assert _post(owner_client, "/fixed", body).status_code == 422
 
 
 def test_edit_pause_and_delete_a_fixed_expense(owner_client: TestClient) -> None:

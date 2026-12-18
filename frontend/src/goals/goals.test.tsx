@@ -259,8 +259,12 @@ function api(me: object = owner, data: GoalsOut = goals, analysis = noPoints) {
     "GET /api/goals/precaution-proposal": (_, url) =>
       Response.json({
         months: Number(url.searchParams.get("months")),
+        monthly_base: "1350.00",
         monthly_fixed: "950.00",
-        amount: String(950 * Number(url.searchParams.get("months"))),
+        monthly_variable: "400.00",
+        history_months: 12,
+        amount: String(1350 * Number(url.searchParams.get("months"))),
+        categories: [{ name: "Groceries", monthly: "400.00" }],
         items: [
           { label: "Assurance", frequency: "yearly", amount: "600.00", monthly: "50.00" },
           { label: "Loyer", frequency: "monthly", amount: "900.00", monthly: "900.00" },
@@ -446,7 +450,7 @@ test("a new emergency fund takes the proposal and its wealth lines, never a debt
 
   const form = screen.getByRole("form", { name: "New goal" });
   // the tier follows the deadline; the proposal and the optional deadline belong to the emergency fund
-  expect(within(form).queryByLabelText("Months of fixed expenses")).toBeNull();
+  expect(within(form).queryByLabelText("Months of essential spending")).toBeNull();
   expect(within(form).getByLabelText("Deadline")).toBeRequired();
   fireEvent.change(within(form).getByLabelText("Deadline"), { target: { value: "2032-01" } });
   expect(form).toHaveTextContent("Long term, given by the deadline");
@@ -477,13 +481,20 @@ test("a new emergency fund takes the proposal and its wealth lines, never a debt
   expect(within(form).queryByRole("checkbox", { name: "Permanent" })).toBeNull();
   expect(within(form).getByLabelText("Deadline")).not.toBeRequired();
   await user.type(within(form).getByLabelText("Name"), "Précaution");
-  await user.selectOptions(within(form).getByLabelText("Months of fixed expenses"), "4");
-  await user.click(within(form).getByRole("button", { name: "Propose from my fixed expenses" }));
-  expect(plain((await within(form).findByText(/of fixed expenses a month/)).textContent)).toBe(
-    "4 × €950 of fixed expenses a month = €3,800",
+  await user.selectOptions(within(form).getByLabelText("Months of essential spending"), "4");
+  await user.click(
+    within(form).getByRole("button", { name: "Propose from my essential spending" }),
+  );
+  expect(plain((await within(form).findByText(/of essential spending a month/)).textContent)).toBe(
+    "4 × €1,350 of essential spending a month = €5,400",
   );
   await user.click(within(form).getByRole("button", { name: "Use this amount" }));
-  expect(within(form).getByLabelText("Target")).toHaveValue("3800");
+  expect(within(form).getByLabelText("Target")).toHaveValue("5400");
+  // The detail gives both parts of the essential spending.
+  expect(plain(form.textContent)).toContain("Mandatory fixed expenses: €950 a month");
+  expect(plain(form.textContent)).toContain(
+    "Essential categories, apart from their fixed expenses: €400 a month on average over 12 months",
+  );
   expect(within(form).queryByText("Prêt")).toBeNull();
   await user.click(within(form).getByRole("checkbox", { name: /Livret A/ }));
   expect(plain(form.textContent)).toContain("€5,000 free");
@@ -498,7 +509,7 @@ test("a new emergency fund takes the proposal and its wealth lines, never a debt
     precaution: true,
     fill_first: true,
     permanent: true,
-    target: "3800.00",
+    target: "5400.00",
     pleasure: false,
     pro_type: null,
     deadline: null,
@@ -554,10 +565,10 @@ test("a survival kitty waits its turn: no proposal, a warning on cash, a permane
   await user.click(within(form).getByRole("radio", { name: "Emergency fund" }));
   const first = within(form).getByRole("checkbox", { name: "To fill first" });
   expect(first).toBeChecked();
-  expect(within(form).getByLabelText("Months of fixed expenses")).toBeInTheDocument();
+  expect(within(form).getByLabelText("Months of essential spending")).toBeInTheDocument();
   await user.click(first);
   // a kitty is a sum of its own: no proposal from the fixed expenses
-  expect(within(form).queryByLabelText("Months of fixed expenses")).toBeNull();
+  expect(within(form).queryByLabelText("Months of essential spending")).toBeNull();
   expect(form).toHaveTextContent("home insurance often leaves cash out or caps it low");
   await user.type(within(form).getByLabelText("Name"), "Tirelire");
   await user.type(within(form).getByLabelText("Target"), "500");

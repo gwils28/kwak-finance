@@ -12,6 +12,7 @@ from uuid import UUID
 
 from kwak_core.budget import Month, month_range
 from kwak_core.categories import CategoryKind
+from kwak_core.forecast import Piece
 from kwak_core.spending import MonthFigures, carry_rests
 from sqlalchemy import case, delete, func, select, union_all
 from sqlalchemy.dialects.postgresql import insert
@@ -107,6 +108,43 @@ def spending_by_month(db: Session, household_id: UUID, first: Month, last: Month
         .group_by(pieces.c.category_id, month, SpendingCategory.kind)
     )
     return {(category, Month.of(m)): total for category, m, total in rows}
+
+
+def pieces(db: Session, household_id: UUID, first: Month, last: Month) -> list[Piece]:
+    """Every line with a category of its own and every part of a split line, from `first` to
+    `last` included."""
+    start, end = first.first_day(), last.next().first_day()
+    in_period = (
+        SpendingLine.household_id == household_id,
+        SpendingLine.day >= start,
+        SpendingLine.day < end,
+    )
+    own = db.execute(
+        select(
+            SpendingLine.category_id,
+            SpendingLine.day,
+            SpendingLine.amount,
+            SpendingLine.label,
+            SpendingLine.fixed_expense_id,
+        )
+        .where(*in_period, SpendingLine.category_id.is_not(None))
+        .order_by(SpendingLine.day, SpendingLine.created_at, SpendingLine.id)
+    )
+    parts = db.execute(
+        select(
+            SpendingLinePart.category_id,
+            SpendingLine.day,
+            SpendingLinePart.amount,
+            SpendingLine.label,
+            SpendingLine.fixed_expense_id,
+        )
+        .join(SpendingLine, SpendingLine.id == SpendingLinePart.line_id)
+        .where(*in_period)
+        .order_by(SpendingLine.day, SpendingLine.created_at, SpendingLinePart.position)
+    )
+    out = [Piece(c, d, a, label, f) for c, d, a, label, f in own if c is not None]
+    out += [Piece(c, d, a, label, f, split=True) for c, d, a, label, f in parts]
+    return out
 
 
 def expense_by_day(

@@ -7,11 +7,14 @@ from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID
 
+from kwak_core import essentials
 from kwak_core import goals as core
 from kwak_core.audit import AuditAction
 from kwak_core.budget import Month, month_range
 from kwak_core.categories import CategoryKind
 from kwak_core.fixed import FixedFrequency
+from kwak_core.forecast import build_series
+from kwak_core.money import quantize
 from kwak_core.visibility import Scope, Visibility, can_view, in_scope
 from kwak_core.wealth import WealthKind
 from sqlalchemy import select
@@ -462,9 +465,12 @@ class FixedItem:
     """Its category's name: the audit document shows it instead of the label (F-AUD-4)."""
 
 
-def fixed_items(db: Session, viewer: User, today: date) -> list[FixedItem]:
-    """The household's fixed expenses in an expense category, neither paused nor ended
-    (F-GOAL-2): the same in every scope, the spending being the household's."""
+def fixed_items(
+    db: Session, viewer: User, today: date, *, mandatory: bool = False
+) -> list[FixedItem]:
+    """The household's fixed expenses in an expense category, neither paused nor ended: the
+    same in every scope, the spending being the household's. With `mandatory`, those the
+    essential monthly base counts (F-GOAL-2): the mandatory ones (F-FIX-5)."""
     this_month = Month.of(today)
     out = []
     for item in spending.fixed_expenses(db, viewer.household_id):
@@ -472,6 +478,7 @@ def fixed_items(db: Session, viewer: User, today: date) -> list[FixedItem]:
             item.paused
             or item.amount >= 0
             or item.category.kind is not CategoryKind.EXPENSE
+            or (mandatory and not item.is_mandatory)
             or (item.last_month is not None and Month.of(item.last_month) < this_month)
         ):
             continue
@@ -485,6 +492,55 @@ def fixed_items(db: Session, viewer: User, today: date) -> list[FixedItem]:
             )
         )
     return sorted(out, key=lambda i: i.label.lower())
+
+
+@dataclass
+class EssentialBase:
+    """The essential monthly base and its detail (F-GOAL-2)."""
+
+    items: list[FixedItem]
+    """The mandatory fixed expenses."""
+    monthly_fixed: Decimal
+    categories: list[tuple[str, Decimal]]
+    """Each essential category's average month of variable spending, largest first; empty
+    below `essentials.MIN_HISTORY` months."""
+    monthly_variable: Decimal
+    history_months: int
+    """The complete months the averages are taken on."""
+    monthly: Decimal
+
+
+def essential_base(db: Session, viewer: User, today: date) -> EssentialBase:
+    """The same in every scope, the spending being the household's."""
+    household_id = viewer.household_id
+    items = fixed_items(db, viewer, today, mandatory=True)
+    monthly_fixed = core.fixed_expenses((i.frequency, -i.amount) for i in items)
+    months = essentials.history(spending_budget.first_month(db, household_id), Month.of(today))
+    averages: list[tuple[str, Decimal]] = []
+    if len(months) >= essentials.MIN_HISTORY:
+        rows = spending.categories(db, household_id)
+        series = build_series(
+            spending_budget.pieces(db, household_id, months[0], months[-1]),
+            {c.id: c.kind for c in rows},
+            [spending.core_item(i) for i in spending.fixed_expenses(db, household_id)],
+            months,
+        )
+        for c in rows:
+            if c.kind is not CategoryKind.EXPENSE or not c.essential:
+                continue
+            average = essentials.variable_average(series[c.id].variable)
+            if average:
+                averages.append((c.name, average))
+        averages.sort(key=lambda a: (-a[1], a[0].lower()))
+    monthly_variable = quantize(sum((a for _, a in averages), Decimal(0)))
+    return EssentialBase(
+        items,
+        monthly_fixed,
+        averages,
+        monthly_variable,
+        len(months),
+        essentials.base(monthly_fixed, (a for _, a in averages)),
+    )
 
 
 def lines_by_id(db: Session, viewer: User, ids: list[UUID]) -> dict[UUID, WealthLine]:

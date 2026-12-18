@@ -458,6 +458,7 @@ def analysis(
         ),
         Decimal(0),
     )
+    base = goals.essential_base(db, viewer, today)
     monthly_fixed = core.fixed_expenses(
         (i.frequency, -i.amount) for i in goals.fixed_items(db, viewer, today)
     )
@@ -469,7 +470,9 @@ def analysis(
     }
     notices = [
         *ga.data_notices(ga.stale_lines(lines, this_month), capacity_months=capacity_months),
-        *ga.precaution_notices(scope_facts, risks, monthly_fixed=monthly_fixed),
+        *ga.precaution_notices(
+            scope_facts, risks, monthly_base=base.monthly, history_months=base.history_months
+        ),
         *ga.unfunded_notices(scope_facts),
         *ga.overcommitted_notices(
             facts,
