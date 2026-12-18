@@ -21,7 +21,7 @@ from kwak_core.goals import add_months
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from kwak_api.models import FixedExpense, FixedSkip, SpendingLine, SpendingLinePart
+from kwak_api.models import FixedExpense, FixedSkip
 from kwak_api.services import spending, spending_budget
 
 ZERO = Decimal(0)
@@ -64,43 +64,6 @@ class Result:
     def target(self, category: UUID, month: Month) -> Decimal | None:
         """The target or objective in force for the category that month (F-BUD-1, 9)."""
         return target_for(self.targets.get(category, []), month)
-
-
-def pieces(db: Session, household_id: UUID, first: Month, last: Month) -> list[core.Piece]:
-    """Every line with a category of its own and every part of a split line, from `first` to
-    `last` included."""
-    start, end = first.first_day(), last.next().first_day()
-    in_period = (
-        SpendingLine.household_id == household_id,
-        SpendingLine.day >= start,
-        SpendingLine.day < end,
-    )
-    own = db.execute(
-        select(
-            SpendingLine.category_id,
-            SpendingLine.day,
-            SpendingLine.amount,
-            SpendingLine.label,
-            SpendingLine.fixed_expense_id,
-        )
-        .where(*in_period, SpendingLine.category_id.is_not(None))
-        .order_by(SpendingLine.day, SpendingLine.created_at, SpendingLine.id)
-    )
-    parts = db.execute(
-        select(
-            SpendingLinePart.category_id,
-            SpendingLine.day,
-            SpendingLinePart.amount,
-            SpendingLine.label,
-            SpendingLine.fixed_expense_id,
-        )
-        .join(SpendingLine, SpendingLine.id == SpendingLinePart.line_id)
-        .where(*in_period)
-        .order_by(SpendingLine.day, SpendingLine.created_at, SpendingLinePart.position)
-    )
-    out = [core.Piece(c, d, a, label, f) for c, d, a, label, f in own if c is not None]
-    out += [core.Piece(c, d, a, label, f, split=True) for c, d, a, label, f in parts]
-    return out
 
 
 def _skipped(
@@ -174,12 +137,12 @@ def compute(
     core_items: list[CoreFixed] = [spending.core_item(i) for i in items]
     ahead = [add_months(this_month, k) for k in range(core.HORIZON)]
     series = core.build_series(
-        pieces(db, household_id, months[0], origin), kinds, core_items, months
+        spending_budget.pieces(db, household_id, months[0], origin), kinds, core_items, months
     )
     known = core.known(core_items, kinds, skipped=_skipped(db, items, ahead), months=ahead)
     forecast, result = _run(series, known, months[0], len(months), seed)
     entered: dict[UUID, Decimal] = {c.id: ZERO for c in rows}
-    for p in pieces(db, household_id, this_month, this_month):
+    for p in spending_budget.pieces(db, household_id, this_month, this_month):
         entered[p.category_id] += core.figure(p.amount, kinds[p.category_id])
     return Result(
         origin=origin,

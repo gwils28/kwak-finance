@@ -49,17 +49,19 @@ export const goalAnalysisEn = {
   },
   precautionNone: "You have no emergency fund to fill first yet.",
   precautionNoneWhy:
-    "It comes before every other goal: a few months of your fixed expenses, kept apart for the unexpected.",
+    "It comes before every other goal: a few months of your essential spending, kept apart for the unexpected.",
   precautionNoneAction: "Create it",
   precautionLow: (goal: string, months: string, monthly: string) =>
-    `${goal} covers ${months} months of your fixed expenses (${monthly} a month).`,
+    `${goal} covers ${months} months of your essential spending (${monthly} a month).`,
   precautionLowAction: "See the goals",
   precautionLowAll: (months: string, monthly: string) =>
-    `Together, your emergency funds cover ${months} months of your fixed expenses (${monthly} a month).`,
+    `Together, your emergency funds cover ${months} months of your essential spending (${monthly} a month).`,
   precautionLowWarning: (missing: string) => `Below 3 months: ${missing} more would bring it to 3.`,
   precautionLowInfo: (missing: string) => `Below 6 months: ${missing} more would bring it to 6.`,
   precautionLowWhy:
-    "Fixed expenses leave out groceries and day-to-day spending; a single income or a self-employed one may want more.",
+    "Essential spending counts your mandatory fixed expenses and your essential categories only; a single income or a self-employed one may want more.",
+  precautionLowShortHistory:
+    "With fewer than 3 complete months of lines, it holds your mandatory fixed expenses only: groceries and day-to-day spending are not counted yet.",
   precautionRisky: (goal: string, amount: string) =>
     `${amount} of ${goal} sits on volatile or illiquid lines.`,
   precautionRiskyWhy:
@@ -293,17 +295,19 @@ export const goalAnalysisFr: typeof goalAnalysisEn = {
   },
   precautionNone: "Vous n'avez pas encore d'épargne de précaution à combler en priorité.",
   precautionNoneWhy:
-    "Elle passe avant tout autre objectif : quelques mois de vos charges fixes, mis de côté pour les imprévus.",
+    "Elle passe avant tout autre objectif : quelques mois de vos dépenses essentielles, mis de côté pour les imprévus.",
   precautionNoneAction: "La créer",
   precautionLow: (goal, months, monthly) =>
-    `${goal} couvre ${months} mois de vos charges fixes (${monthly} par mois).`,
+    `${goal} couvre ${months} mois de vos dépenses essentielles (${monthly} par mois).`,
   precautionLowAction: "Voir les objectifs",
   precautionLowAll: (months, monthly) =>
-    `Ensemble, vos épargnes de précaution couvrent ${months} mois de vos charges fixes (${monthly} par mois).`,
+    `Ensemble, vos épargnes de précaution couvrent ${months} mois de vos dépenses essentielles (${monthly} par mois).`,
   precautionLowWarning: (missing) => `Moins de 3 mois : ${missing} de plus la porteraient à 3.`,
   precautionLowInfo: (missing) => `Moins de 6 mois : ${missing} de plus la porteraient à 6.`,
   precautionLowWhy:
-    "Les charges fixes laissent de côté les courses et le quotidien ; avec un seul revenu ou un revenu d'indépendant, on peut vouloir davantage.",
+    "Les dépenses essentielles ne comptent que vos dépenses fixes obligatoires et vos catégories essentielles ; avec un seul revenu ou un revenu d'indépendant, on peut vouloir davantage.",
+  precautionLowShortHistory:
+    "Avec moins de 3 mois complets de lignes, elles ne contiennent que vos dépenses fixes obligatoires : les courses et le quotidien ne sont pas encore comptés.",
   precautionRisky: (goal, amount) =>
     `${amount} ${de(goal)} sont sur des lignes volatiles ou peu liquides.`,
   precautionRiskyWhy:

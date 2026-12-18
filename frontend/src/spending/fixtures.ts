@@ -8,12 +8,18 @@ import type {
   SpendingMonthOut,
 } from "../api/generated";
 
-const category = (id: string, name: string, position: number, kind = "expense", one_off = false) =>
-  ({ id, name, kind, one_off, position }) as SpendingCategoryOut;
+const category = (
+  id: string,
+  name: string,
+  position: number,
+  kind = "expense",
+  one_off = false,
+  essential = false,
+) => ({ id, name, kind, one_off, essential, position }) as SpendingCategoryOut;
 
-export const groceries = category("c-groceries", "Groceries", 1);
+export const groceries = category("c-groceries", "Groceries", 1, "expense", false, true);
 export const home = category("c-home", "Home", 2);
-export const housing = category("c-housing", "Housing", 0, "expense", true);
+export const housing = category("c-housing", "Housing", 0, "expense", true, true);
 export const savingsCategory = category("c-savings", "Savings", 9, "savings");
 export const salaries = category("c-salaries", "Salaries", 10, "income");
 export const spendingCategories = [groceries, home, housing, savingsCategory, salaries];

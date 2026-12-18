@@ -459,7 +459,7 @@ export function GoalForm({ goal, onDone }: { goal?: GoalOut; onDone: () => void 
   );
 }
 
-/** A target for the emergency fund: months of fixed expenses (F-GOAL-2). */
+/** A target for the emergency fund: months of the essential monthly base (F-GOAL-2). */
 function Proposal({ onUse }: { onUse: (amount: string) => void }) {
   const { t } = useI18n();
   const g = t.goals;
@@ -494,25 +494,35 @@ function Proposal({ onUse }: { onUse: (amount: string) => void }) {
         </Button>
       </div>
       {ask.isError && <ErrorAlert message={t.errors.generic} />}
-      {result && result.items.length === 0 && (
+      {result && Number(result.monthly_base) === 0 && (
         <p>
           {g.proposalNone}{" "}
+          <Link to="/spending/categories" className="text-accent hover:underline">
+            {g.openCategories}
+          </Link>
+          {" · "}
           <Link to="/spending/fixed" className="text-accent hover:underline">
             {g.openFixed}
           </Link>
         </p>
       )}
-      {result && result.items.length > 0 && (
+      {result && Number(result.monthly_base) > 0 && (
         <>
           <p className="font-semibold">
             {g.proposalOf(
               result.months,
-              formatEurWhole(result.monthly_fixed),
+              formatEurWhole(result.monthly_base),
               formatEurWhole(result.amount),
             )}
           </p>
+          {result.history_months < 3 && (
+            <p className="text-muted">{g.proposalShortHistory(result.history_months)}</p>
+          )}
           <details>
             <summary className="cursor-pointer text-muted">{g.proposalItems}</summary>
+            <p className="mt-2 font-medium">
+              {g.proposalFixed(formatEurWhole(result.monthly_fixed))}
+            </p>
             <ul className="mt-1 flex flex-col gap-0.5">
               {result.items.map((item) => (
                 <li key={`${item.label}-${item.frequency}`} className="flex justify-between gap-2">
@@ -521,6 +531,26 @@ function Proposal({ onUse }: { onUse: (amount: string) => void }) {
                 </li>
               ))}
             </ul>
+            {result.categories.length > 0 && (
+              <>
+                <p className="mt-2 font-medium">
+                  {g.proposalVariable(
+                    formatEurWhole(result.monthly_variable),
+                    Math.min(result.history_months, 12),
+                  )}
+                </p>
+                <ul className="mt-1 flex flex-col gap-0.5">
+                  {result.categories.map((category) => (
+                    <li key={category.name} className="flex justify-between gap-2">
+                      <span>{category.name}</span>
+                      <span className="tabular">
+                        {g.perMonthShort(formatEurWhole(category.monthly))}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </details>
           <div>
             <Button variant="ghost" onClick={() => onUse(result.amount)}>

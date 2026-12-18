@@ -240,7 +240,7 @@ def test_stale_data_and_short_capacity_come_first() -> None:
 
 def test_no_precaution_is_a_warning() -> None:
     goal = _facts("1000", ["0"], deadline=Month(2027, 6), start=OCT)
-    (notice,) = precaution_notices([goal], {A: LineRisk()}, monthly_fixed=D(1000))
+    (notice,) = precaution_notices([goal], {A: LineRisk()}, monthly_base=D(1000))
     assert (notice.rule, notice.severity) == (Rule.PRECAUTION_NONE, Severity.WARNING)
 
 
@@ -249,7 +249,7 @@ def test_no_precaution_is_a_warning() -> None:
 )
 def test_a_precaution_below_months_of_fixed_expenses(target: str, severity: Severity) -> None:
     goal = _facts(target, ["0"], deadline=None, start=OCT, precaution=True, held={})
-    notices = precaution_notices([goal], {}, monthly_fixed=D(1000))
+    notices = precaution_notices([goal], {}, monthly_base=D(1000))
     assert [(n.rule, n.severity) for n in notices] == (
         [(Rule.PRECAUTION_LOW, severity)] if severity else []
     )
@@ -259,7 +259,7 @@ def test_a_precaution_below_months_of_fixed_expenses(target: str, severity: Seve
 
 def test_a_precaution_not_to_fill_first_is_no_precaution_for_r5() -> None:
     kitty = _facts("500", ["500"], deadline=None, start=OCT, precaution=True, fill_first=False)
-    (notice,) = precaution_notices([kitty], {A: LineRisk()}, monthly_fixed=D(1000))
+    (notice,) = precaution_notices([kitty], {A: LineRisk()}, monthly_base=D(1000))
     assert (notice.rule, notice.severity) == (Rule.PRECAUTION_NONE, Severity.WARNING)
 
 
@@ -270,7 +270,7 @@ def test_r5_adds_up_the_precaution_goals_to_fill_first_of_the_scope() -> None:
         "500", ["0"], deadline=None, start=OCT, precaution=True, fill_first=False, held={}
     )
     # 3000 of 1000 a month: 3 months, information only; the kitty adds nothing
-    (notice,) = precaution_notices([mine, theirs, kitty], {}, monthly_fixed=D(1000))
+    (notice,) = precaution_notices([mine, theirs, kitty], {}, monthly_base=D(1000))
     assert (notice.rule, notice.severity, notice.goal) == (
         Rule.PRECAUTION_LOW,
         Severity.INFO,
@@ -279,7 +279,7 @@ def test_r5_adds_up_the_precaution_goals_to_fill_first_of_the_scope() -> None:
     assert notice.amount == D(3000)
     assert notice.figures["months"] == D(3)
     # a single one keeps its name on the point
-    (alone,) = precaution_notices([mine], {}, monthly_fixed=D(1000))
+    (alone,) = precaution_notices([mine], {}, monthly_base=D(1000))
     assert (alone.severity, alone.goal) == (Severity.WARNING, mine.id)
 
 
@@ -296,7 +296,7 @@ def test_a_kitty_on_a_volatile_line_is_a_warning_on_a_current_account_nothing() 
         shares={A: 100, B: 100},
     )
     risks = {A: LineRisk(volatility=D("0.16"), ret=D("0.07")), B: LineRisk(current=True)}
-    notices = precaution_notices([fund, kitty], risks, monthly_fixed=D(1000))
+    notices = precaution_notices([fund, kitty], risks, monthly_base=D(1000))
     assert [(n.rule, n.goal, n.amount) for n in notices] == [
         (Rule.PRECAUTION_RISKY, kitty.id, D(200))
     ]
@@ -317,7 +317,7 @@ def test_a_precaution_on_a_volatile_or_current_account_line() -> None:
         B: LineRisk(current=True),
         C: LineRisk(ret=D("0.017")),
     }
-    notices = precaution_notices([goal], risks, monthly_fixed=D(1000))
+    notices = precaution_notices([goal], risks, monthly_base=D(1000))
     assert [(n.rule, n.severity, n.amount) for n in notices] == [
         (Rule.PRECAUTION_RISKY, Severity.WARNING, D(1000)),
         (Rule.PRECAUTION_CURRENT, Severity.INFO, D(2000)),

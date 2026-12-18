@@ -5,6 +5,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from kwak_core.categories import CategoryKind
+from kwak_core.essentials import is_mandatory
 from kwak_core.fixed import FixedFrequency
 from sqlalchemy import (
     CheckConstraint,
@@ -64,6 +65,8 @@ class SpendingCategory(UUIDPrimaryKey, Timestamps, Base):
     a category added later."""
     one_off: Mapped[bool] = mapped_column(server_default=text("false"))
     """F-CAT-6: paid once in the month, never judged against the month's pace."""
+    essential: Mapped[bool] = mapped_column(server_default=text("false"))
+    """F-CAT-7: what the household could not cut if its income stopped."""
     position: Mapped[int] = mapped_column(Integer)
 
 
@@ -93,8 +96,17 @@ class FixedExpense(UUIDPrimaryKey, Timestamps, Base):
     """The first day of the month of its first occurrence."""
     last_month: Mapped[date | None] = mapped_column(Date)
     paused: Mapped[bool] = mapped_column(server_default=text("false"))
+    mandatory: Mapped[bool | None]
+    """F-FIX-5: its own answer when it differs from its category's; None follows the category."""
 
     category: Mapped[SpendingCategory] = relationship()
+
+    @property
+    def is_mandatory(self) -> bool:
+        if self.category.kind is not CategoryKind.EXPENSE:
+            return False
+        return is_mandatory(self.mandatory, self.category.essential)
+
     skips: Mapped[list["FixedSkip"]] = relationship(
         cascade="all, delete-orphan", passive_deletes=True
     )

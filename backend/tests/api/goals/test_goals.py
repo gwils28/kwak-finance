@@ -444,35 +444,89 @@ def test_goal_settings_are_checked(owner_client: TestClient, body: dict[str, str
     assert response.status_code == 422
 
 
-def test_the_precaution_proposal_counts_months_of_fixed_expenses(
+def _fixed_expense(client: TestClient, label: str, category: str, amount: str, **extra: Any) -> Any:
+    body = {
+        "label": label,
+        "category_id": _spending_categories(client)[category],
+        "amount": amount,
+        "frequency": "monthly",
+        "day": 5,
+        "first_month": "2026-01",
+        **extra,
+    }
+    response = client.post("/api/spending/fixed", json=body, headers=csrf(client))
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def _spent(client: TestClient, label: str, category: str, amount: str, day: str) -> None:
+    body = {
+        "day": day,
+        "label": label,
+        "amount": amount,
+        "category_id": _spending_categories(client)[category],
+    }
+    response = client.post("/api/spending/lines", json=body, headers=csrf(client))
+    assert response.status_code == 201, response.text
+
+
+def test_the_precaution_proposal_counts_months_of_the_essential_base(
     owner_client: TestClient,
 ) -> None:
-    categories = _spending_categories(owner_client)
-    for label, category, amount, frequency, paused in (
-        ("Loyer", "Housing", "-900.00", "monthly", False),
-        ("Assurance", "Home", "-600.00", "yearly", False),
-        ("Livret", "Savings", "-200.00", "monthly", False),  # put aside, not spent
-        ("Salle", "Leisure", "-30.00", "monthly", True),  # paused
-    ):
-        body = {
-            "label": label,
-            "category_id": categories[category],
-            "amount": amount,
-            "frequency": frequency,
-            "day": 5,
-            "first_month": "2026-01",
-            "paused": paused,
-        }
-        response = owner_client.post("/api/spending/fixed", json=body, headers=csrf(owner_client))
-        assert response.status_code == 201, response.text
+    _fixed_expense(owner_client, "Loyer", "Housing", "-900.00")
+    # Not in an essential category, but said mandatory.
+    _fixed_expense(owner_client, "Assurance", "Home", "-600.00", frequency="yearly", mandatory=True)
+    _fixed_expense(owner_client, "Netflix", "Subscriptions", "-13.00")  # not essential
+    _fixed_expense(owner_client, "Box TV", "Housing", "-20.00", mandatory=False)  # said optional
+    _fixed_expense(owner_client, "Livret", "Savings", "-200.00")  # put aside, not spent
+    _fixed_expense(owner_client, "Bus", "Transport", "-30.00", paused=True)
     proposal = owner_client.get("/api/goals/precaution-proposal", params={"months": 6}).json()
-    assert (proposal["monthly_fixed"], proposal["amount"]) == ("950.00", "5700.00")
+    # No line yet: the mandatory fixed expenses alone.
+    assert (proposal["monthly_fixed"], proposal["monthly_variable"]) == ("950.00", "0.00")
+    assert (proposal["history_months"], proposal["monthly_base"]) == (0, "950.00")
+    assert proposal["amount"] == "5700.00"
     assert [(i["label"], i["monthly"]) for i in proposal["items"]] == [
         ("Assurance", "50.00"),
         ("Loyer", "900.00"),
     ]
+    assert proposal["categories"] == []
+
+    for month in ("2026-07", "2026-08", "2026-09"):
+        _spent(owner_client, "Marché", "Groceries", "-400.00", f"{month}-12")
+        _spent(owner_client, "Loyer", "Housing", "-900.00", f"{month}-05")  # the fixed expense
+        _spent(owner_client, "Cinéma", "Leisure", "-50.00", f"{month}-20")  # not essential
+    _spent(owner_client, "Médecin", "Health", "-60.00", "2026-08-02")
+    _spent(owner_client, "Marché", "Groceries", "-999.00", "2026-10-02")  # the month under way
+    proposal = owner_client.get("/api/goals/precaution-proposal", params={"months": 6}).json()
+    assert proposal["history_months"] == 3
+    assert [(c["name"], c["monthly"]) for c in proposal["categories"]] == [
+        ("Groceries", "400.00"),
+        ("Health", "20.00"),
+    ]
+    assert (proposal["monthly_fixed"], proposal["monthly_variable"]) == ("950.00", "420.00")
+    assert (proposal["monthly_base"], proposal["amount"]) == ("1370.00", "8220.00")
     response = owner_client.get("/api/goals/precaution-proposal", params={"months": 13})
     assert response.status_code == 422
+
+
+def test_the_variable_part_waits_for_three_complete_months(owner_client: TestClient) -> None:
+    for month in ("2026-08", "2026-09"):
+        _spent(owner_client, "Marché", "Groceries", "-400.00", f"{month}-12")
+    proposal = owner_client.get("/api/goals/precaution-proposal").json()
+    assert (proposal["history_months"], proposal["monthly_variable"]) == (2, "0.00")
+    assert (proposal["categories"], proposal["amount"]) == ([], "0.00")
+
+
+def test_the_precaution_is_judged_in_months_of_the_essential_base(
+    owner_client: TestClient,
+) -> None:
+    _fixed_expense(owner_client, "Loyer", "Housing", "-900.00")
+    _fixed_expense(owner_client, "Netflix", "Subscriptions", "-100.00")  # not essential
+    _goal(owner_client, name="Fund", precaution=True, target="1800.00", deadline=None)
+    found = owner_client.get("/api/goals/analysis").json()["points"]
+    points = found["shown"] + found["more"]
+    (low,) = [p for p in points if p["rule"] == "precaution_low"]
+    assert low["figures"] == {"months": "2.00", "monthly_base": "900.00", "history_months": 0}
 
 
 def test_an_envelope_is_adjusted_by_hand_and_the_adjustment_removed(

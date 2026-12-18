@@ -243,7 +243,7 @@ export const goalLines = <ThrowOnError extends boolean = false>(options?: Option
 /**
  * Precaution Proposal
  *
- * A target for the precaution: months of fixed expenses (F-GOAL-2).
+ * A target for the precaution: months of the essential monthly base (F-GOAL-2).
  */
 export const precautionProposal = <ThrowOnError extends boolean = false>(options?: Options<PrecautionProposalData, ThrowOnError>): RequestResult<PrecautionProposalResponses, PrecautionProposalErrors, ThrowOnError> => (options?.client ?? client).get<PrecautionProposalResponses, PrecautionProposalErrors, ThrowOnError>({ url: '/api/goals/precaution-proposal', ...options });
 

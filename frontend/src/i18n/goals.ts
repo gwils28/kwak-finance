@@ -9,7 +9,7 @@ export const goalsEn = {
   settings: "Effort settings",
   loadFailed: "Could not load your goals.",
   empty:
-    "No goal yet. Start with your emergency fund: a few months of your fixed expenses, kept apart for the unexpected.",
+    "No goal yet. Start with your emergency fund: a few months of your essential spending, kept apart for the unexpected.",
   emptyWealth: "Goals are funded by your wealth lines: add them on the wealth page first.",
   openWealth: "Open your wealth",
   tiers: {
@@ -183,14 +183,20 @@ export const goalsEn = {
   name: "Name",
   target: "Target",
   targetInvalid: "Enter a positive amount, e.g. 6000 or 6 000,00.",
-  proposal: "Propose from my fixed expenses",
-  proposalMonths: "Months of fixed expenses",
+  proposal: "Propose from my essential spending",
+  proposalMonths: "Months of essential spending",
   proposalOf: (months: number, monthly: string, amount: string) =>
-    `${months} × ${monthly} of fixed expenses a month = ${amount}`,
-  proposalItems: "From your fixed expenses",
+    `${months} × ${monthly} of essential spending a month = ${amount}`,
+  proposalItems: "How it is counted",
+  proposalFixed: (monthly: string) => `Mandatory fixed expenses: ${monthly} a month`,
+  proposalVariable: (monthly: string, months: number) =>
+    `Essential categories, apart from their fixed expenses: ${monthly} a month on average over ${months} ${months === 1 ? "month" : "months"}`,
+  proposalShortHistory: (months: number) =>
+    `The day-to-day spending of your essential categories (groceries, transport…) is not counted yet: it takes 3 complete months of lines, you have ${months}. Until then the proposal holds your mandatory fixed expenses only.`,
   proposalNone:
-    "No fixed expense yet: add your rent, subscriptions and bills on the Fixed expenses page to get a proposal.",
+    "Nothing to count yet: tick your essential categories and add your mandatory fixed expenses (rent, insurance, loans) to get a proposal.",
   openFixed: "Open the fixed expenses",
+  openCategories: "Open the categories",
   useProposal: "Use this amount",
   deadlineField: "Deadline",
   deadlineOptional: "Optional for a permanent goal.",
@@ -329,7 +335,7 @@ export const goalsFr: typeof goalsEn = {
   settings: "Réglages de l'effort",
   loadFailed: "Impossible de charger vos objectifs.",
   empty:
-    "Aucun objectif pour l'instant. Commencez par votre épargne de précaution : quelques mois de vos dépenses fixes, mis de côté pour les imprévus.",
+    "Aucun objectif pour l'instant. Commencez par votre épargne de précaution : quelques mois de vos dépenses essentielles, mis de côté pour les imprévus.",
   emptyWealth:
     "Les objectifs sont financés par vos lignes de patrimoine : ajoutez-les d'abord sur la page Patrimoine.",
   openWealth: "Ouvrir le patrimoine",
@@ -500,14 +506,20 @@ export const goalsFr: typeof goalsEn = {
   name: "Nom",
   target: "Montant cible",
   targetInvalid: "Saisissez un montant positif, par ex. 6000 ou 6 000,00.",
-  proposal: "Proposer à partir de mes dépenses fixes",
-  proposalMonths: "Mois de dépenses fixes",
+  proposal: "Proposer à partir de mes dépenses essentielles",
+  proposalMonths: "Mois de dépenses essentielles",
   proposalOf: (months, monthly, amount) =>
-    `${months} × ${monthly} de dépenses fixes par mois = ${amount}`,
-  proposalItems: "D'après vos dépenses fixes",
+    `${months} × ${monthly} de dépenses essentielles par mois = ${amount}`,
+  proposalItems: "Le détail du calcul",
+  proposalFixed: (monthly) => `Dépenses fixes obligatoires : ${monthly} par mois`,
+  proposalVariable: (monthly, months) =>
+    `Catégories essentielles, hors leurs dépenses fixes : ${monthly} par mois en moyenne sur ${months} mois`,
+  proposalShortHistory: (months) =>
+    `Les dépenses courantes de vos catégories essentielles (courses, transport…) ne sont pas encore comptées : il faut 3 mois complets de lignes, vous en avez ${months}. D'ici là, la proposition ne contient que vos dépenses fixes obligatoires.`,
   proposalNone:
-    "Aucune dépense fixe pour l'instant : ajoutez loyer, abonnements et factures sur la page Dépenses fixes pour obtenir une proposition.",
+    "Rien à compter pour l'instant : cochez vos catégories essentielles et ajoutez vos dépenses fixes obligatoires (loyer, assurances, crédits) pour obtenir une proposition.",
   openFixed: "Ouvrir les dépenses fixes",
+  openCategories: "Ouvrir les catégories",
   useProposal: "Utiliser ce montant",
   deadlineField: "Échéance",
   deadlineOptional: "Facultative pour un objectif permanent.",

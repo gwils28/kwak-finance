@@ -137,8 +137,15 @@ function auditOut(overrides: Partial<AuditOut> = {}): AuditOut {
 }
 
 const categories = [
-  { id: "salaries", name: "Salaries", kind: "income", one_off: false, position: 0 },
-  { id: "refunds", name: "Refunds", kind: "income", one_off: false, position: 1 },
+  {
+    id: "salaries",
+    name: "Salaries",
+    kind: "income",
+    one_off: false,
+    essential: false,
+    position: 0,
+  },
+  { id: "refunds", name: "Refunds", kind: "income", one_off: false, essential: false, position: 1 },
 ];
 
 function api(respond: (body: { audience: string; language: string }) => AuditOut) {

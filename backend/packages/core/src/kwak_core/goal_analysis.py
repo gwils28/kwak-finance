@@ -14,6 +14,7 @@ from uuid import UUID
 
 from kwak_core import projection
 from kwak_core.budget import DEFAULT_BAND, Month, month_range
+from kwak_core.essentials import MIN_HISTORY as MIN_BASE_HISTORY
 from kwak_core.goals import (
     GoalStatus,
     Line,
@@ -480,18 +481,23 @@ def data_notices(stale: Sequence[UUID], *, capacity_months: int) -> list[Notice]
 
 
 def precaution_notices(
-    goals: Sequence[GoalFacts], risks: Mapping[UUID, LineRisk], *, monthly_fixed: Decimal
+    goals: Sequence[GoalFacts],
+    risks: Mapping[UUID, LineRisk],
+    *,
+    monthly_base: Decimal,
+    history_months: int = MIN_BASE_HISTORY,
 ) -> list[Notice]:
     """R5: no precaution, the scope's precaution goals to fill first below months of the
-    household's fixed expenses together (the point names the goal when there is one), or a
-    precaution goal on risky lines; the precaution only on a current account."""
+    household's essential monthly base together (F-GOAL-2; the point names the goal when there
+    is one), or a precaution goal on risky lines; the precaution only on a current account.
+    `history_months` tells the point whether the base holds its variable part yet."""
     first = [g for g in goals if g.first]
     if not first:
         out = [Notice(Rule.PRECAUTION_NONE, Severity.WARNING)]
     else:
         out = []
         target = sum((g.target for g in first), ZERO)
-        if monthly_fixed > 0 and (months := target / monthly_fixed) < PRECAUTION_SHORT:
+        if monthly_base > 0 and (months := target / monthly_base) < PRECAUTION_SHORT:
             low = months < PRECAUTION_LOW
             out.append(
                 Notice(
@@ -499,9 +505,13 @@ def precaution_notices(
                     Severity.WARNING if low else Severity.INFO,
                     goal=first[0].id if len(first) == 1 else None,
                     amount=quantize(
-                        (PRECAUTION_LOW if low else PRECAUTION_SHORT) * monthly_fixed - target
+                        (PRECAUTION_LOW if low else PRECAUTION_SHORT) * monthly_base - target
                     ),
-                    figures={"months": quantize(months), "monthly_fixed": monthly_fixed},
+                    figures={
+                        "months": quantize(months),
+                        "monthly_base": monthly_base,
+                        "history_months": history_months,
+                    },
                 )
             )
     for g in goals:

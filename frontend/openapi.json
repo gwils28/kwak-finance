@@ -2414,6 +2414,17 @@
             ],
             "title": "Last Month"
           },
+          "mandatory": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mandatory"
+          },
           "paused": {
             "default": false,
             "title": "Paused",
@@ -2528,6 +2539,10 @@
             ],
             "title": "Last Month"
           },
+          "mandatory": {
+            "title": "Mandatory",
+            "type": "boolean"
+          },
           "paused": {
             "title": "Paused",
             "type": "boolean"
@@ -2542,7 +2557,8 @@
           "day",
           "first_month",
           "last_month",
-          "paused"
+          "paused",
+          "mandatory"
         ],
         "title": "FixedOut",
         "type": "object"
@@ -3692,6 +3708,25 @@
           "months"
         ],
         "title": "GoalDetailOut",
+        "type": "object"
+      },
+      "GoalEssentialCategoryOut": {
+        "properties": {
+          "monthly": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Monthly",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "monthly"
+        ],
+        "title": "GoalEssentialCategoryOut",
         "type": "object"
       },
       "GoalFixedItemOut": {
@@ -5810,6 +5845,17 @@
             "title": "Amount",
             "type": "string"
           },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/GoalEssentialCategoryOut"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "history_months": {
+            "title": "History Months",
+            "type": "integer"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/GoalFixedItemOut"
@@ -5817,9 +5863,19 @@
             "title": "Items",
             "type": "array"
           },
+          "monthly_base": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Monthly Base",
+            "type": "string"
+          },
           "monthly_fixed": {
             "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
             "title": "Monthly Fixed",
+            "type": "string"
+          },
+          "monthly_variable": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Monthly Variable",
             "type": "string"
           },
           "months": {
@@ -5829,9 +5885,13 @@
         },
         "required": [
           "months",
+          "monthly_base",
           "monthly_fixed",
+          "monthly_variable",
+          "history_months",
           "amount",
-          "items"
+          "items",
+          "categories"
         ],
         "title": "PrecautionProposalOut",
         "type": "object"
@@ -7638,6 +7698,10 @@
       },
       "SpendingCategoryOut": {
         "properties": {
+          "essential": {
+            "title": "Essential",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -7664,6 +7728,7 @@
           "name",
           "kind",
           "one_off",
+          "essential",
           "position"
         ],
         "title": "SpendingCategoryOut",
@@ -7671,6 +7736,17 @@
       },
       "SpendingCategoryPatch": {
         "properties": {
+          "essential": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Essential"
+          },
           "name": {
             "anyOf": [
               {
@@ -11380,7 +11456,7 @@
     },
     "/api/goals/precaution-proposal": {
       "get": {
-        "description": "A target for the precaution: months of fixed expenses (F-GOAL-2).",
+        "description": "A target for the precaution: months of the essential monthly base (F-GOAL-2).",
         "operationId": "precautionProposal",
         "parameters": [
           {

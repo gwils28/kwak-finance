@@ -304,13 +304,13 @@ test("several emergency funds are judged together, under no goal's name", async 
   const low = point({
     rule: "precaution_low",
     amount: "3000.00",
-    figures: { months: "3.00", monthly_fixed: "1000.00" },
+    figures: { months: "3.00", monthly_base: "1000.00", history_months: 12 },
   });
   api(owner, { ...analysis, points: { shown: [low], more: [] } });
   render(<TestApp path="/goals/analysis" />);
   const points = await screen.findByRole("region", { name: "Points to look at" });
   expect(plain(points.textContent)).toContain(
-    "Together, your emergency funds cover 3 months of your fixed expenses (€1,000 a month).",
+    "Together, your emergency funds cover 3 months of your essential spending (€1,000 a month).",
   );
   expect(within(points).getByRole("link", { name: "See the goals" })).toHaveAttribute(
     "href",

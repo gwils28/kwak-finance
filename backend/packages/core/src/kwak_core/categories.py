@@ -31,6 +31,8 @@ class DefaultCategory:
     kind: CategoryKind
     one_off: bool = False
     """Paid once in the month (F-CAT-6): not judged against the pace of the month."""
+    essential: bool = False
+    """What the household could not cut if its income stopped (F-CAT-7)."""
 
     def name(self, language: Language) -> str:
         return self.names.name(language)
@@ -45,11 +47,11 @@ _E, _I, _S, N = CategoryKind.EXPENSE, CategoryKind.INCOME, CategoryKind.SAVINGS,
 
 # Seeded for every new household, in the owner's language (F-CAT-1).
 DEFAULT_SPENDING_CATEGORIES: tuple[DefaultCategory, ...] = (
-    DefaultCategory(N("Housing", "Logement"), _E, one_off=True),
-    DefaultCategory(N("Groceries", "Courses"), _E),
-    DefaultCategory(N("Transport", "Transport"), _E),
-    DefaultCategory(N("Children", "Enfants"), _E),
-    DefaultCategory(N("Health", "Santé"), _E),
+    DefaultCategory(N("Housing", "Logement"), _E, one_off=True, essential=True),
+    DefaultCategory(N("Groceries", "Courses"), _E, essential=True),
+    DefaultCategory(N("Transport", "Transport"), _E, essential=True),
+    DefaultCategory(N("Children", "Enfants"), _E, essential=True),
+    DefaultCategory(N("Health", "Santé"), _E, essential=True),
     DefaultCategory(N("Subscriptions", "Abonnements"), _E, one_off=True),
     DefaultCategory(N("Home", "Foyer"), _E),
     DefaultCategory(N("Leisure", "Loisirs"), _E),
