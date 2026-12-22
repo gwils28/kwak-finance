@@ -2578,6 +2578,8 @@
           "spending",
           "saved",
           "from_savings",
+          "carried_in",
+          "carried_out",
           "unallocated",
           "deficit"
         ],

@@ -1305,7 +1305,7 @@ export type FixedStatus = 'to_confirm' | 'confirmed' | 'skipped';
 /**
  * FlowKind
  */
-export type FlowKind = 'income' | 'spending' | 'saved' | 'from_savings' | 'unallocated' | 'deficit';
+export type FlowKind = 'income' | 'spending' | 'saved' | 'from_savings' | 'carried_in' | 'carried_out' | 'unallocated' | 'deficit';
 
 /**
  * ForecastAgainstOut

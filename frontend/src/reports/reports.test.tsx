@@ -378,6 +378,35 @@ test("a shortfall comes in as a deficit, savings taken back as such, and the res
   expect(within(flows).getByRole("list", { name: "Colours" })).toHaveTextContent("Deficit");
 });
 
+test("a rest carried from the month before comes in, a carried deficit is named as such", async () => {
+  const flow = (kind: string, side: string, amount: string, name: string | null = null) => ({
+    kind,
+    side,
+    amount,
+    category_id: name && `c-${name}`,
+    name,
+    over: false,
+  });
+  api(() => ({
+    ...report,
+    flows: [
+      flow("income", "in", "1000.00", "Salaries"),
+      flow("spending", "out", "1200.00", "Housing"),
+      flow("carried_in", "in", "300.00"),
+      flow("carried_out", "in", "50.00"),
+      flow("unallocated", "out", "150.00"),
+    ],
+  }));
+  render(<TestApp path="/reports" />);
+
+  const table = await screen.findByRole("table", { name: "Money flows" });
+  const rows = within(table)
+    .getAllByRole("row")
+    .map((r) => plain(r.textContent));
+  expect(rows).toContain("InCarried from the month before€30022%");
+  expect(rows).toContain("InDeficit carried to the next month€504%");
+});
+
 test("a period not compared leaves the period before blank in the table", async () => {
   api(() => ({
     ...report,

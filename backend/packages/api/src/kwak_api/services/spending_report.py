@@ -82,5 +82,12 @@ def report(db: Session, household_id: UUID, period: ReportPeriod) -> SpendingRep
         previous=sum((figures[m] for m in previous_months), MonthFigures.zero()),
         current=current,
         before=_by_category(before),
-        flows=report_flows(income=income, spent=spent, saved=totals.saved, over=over),
+        flows=report_flows(
+            income=income,
+            spent=spent,
+            saved=totals.saved,
+            over=over,
+            carried_in=monthly[0][1].carried_in,
+            carried_out=monthly[-1][1].carried_out,
+        ),
     )
