@@ -75,6 +75,8 @@ class Piece:
     fixed_expense_id: UUID | None = None
     """The fixed expense it was created from."""
     split: bool = False
+    line_id: UUID | None = None
+    """The line it comes from: the parts of a split line share it."""
 
 
 @dataclass(frozen=True)
@@ -118,6 +120,36 @@ def on_schedule(item: FixedExpense, month: Month) -> bool:
     return months_between(item.first, month) % STEP[item.frequency] == 0
 
 
+def typed_occurrences(
+    pieces: Sequence[Piece], items: Sequence[FixedExpense]
+) -> dict[int, FixedExpense]:
+    """The pieces typed by hand that are an occurrence of a fixed expense (F-FCT-2), by their
+    index: its label and category, in a month its schedule falls in, one per occurrence, the
+    closest in amount. The pieces created from a fixed expense already say so themselves."""
+    typed: dict[tuple[Month, UUID, str], list[int]] = defaultdict(list)
+    created: set[tuple[Month, UUID]] = set()
+    months: dict[Month, None] = {}
+    for i, p in enumerate(pieces):
+        month = Month.of(p.day)
+        months[month] = None
+        if p.fixed_expense_id is not None:
+            created.add((month, p.fixed_expense_id))
+        elif not p.split:
+            typed[(month, p.category_id, normalise(p.label))].append(i)
+    out: dict[int, FixedExpense] = {}
+    for item in items:
+        for month in months:
+            if (month, item.id) in created or not on_schedule(item, month):
+                continue
+            candidates = typed.get((month, item.category_id, normalise(item.label)))
+            if not candidates:
+                continue
+            i = min(candidates, key=lambda i: (abs(pieces[i].amount - item.amount), pieces[i].day))
+            candidates.remove(i)
+            out[i] = item
+    return out
+
+
 def build_series(
     pieces: Iterable[Piece],
     kinds: Mapping[UUID, CategoryKind],
@@ -132,12 +164,11 @@ def build_series(
     matched: dict[UUID, list[Decimal]] = {c: [ZERO] * n for c in kinds}
     start: dict[UUID, int] = {}
     by_id = {item.id: item for item in items}
-    typed: dict[tuple[int, UUID, str], list[Piece]] = defaultdict(list)
+    inside = [p for p in pieces if Month.of(p.day) in index]
+    typed = typed_occurrences(inside, items)
     from_item: dict[tuple[int, UUID], list[tuple[UUID, Decimal]]] = defaultdict(list)
-    for p in pieces:
-        i = index.get(Month.of(p.day))
-        if i is None:
-            continue
+    for position, p in enumerate(inside):
+        i = index[Month.of(p.day)]
         kind = kinds[p.category_id]
         value = figure(p.amount, kind)
         total[p.category_id][i] += value
@@ -145,8 +176,9 @@ def build_series(
         if p.fixed_expense_id is not None:
             fixed[p.category_id][i] += value
             from_item[(i, p.fixed_expense_id)].append((p.category_id, value))
-        elif not p.split:
-            typed[(i, p.category_id, normalise(p.label))].append(p)
+        elif position in typed:
+            fixed[p.category_id][i] += value
+            matched[p.category_id][i] += figure(typed[position].amount, kind)
     # Created from a fixed expense: one occurrence at its current amount, shared by the
     # parts of a split line as they share the line.
     for (i, item_id), parts in from_item.items():
@@ -157,20 +189,6 @@ def build_series(
                 matched[category][i] += value
             else:
                 matched[category][i] += figure(item.amount, kinds[item.category_id]) * value / whole
-    for item in items:
-        if item.category_id not in kinds:
-            continue
-        kind = kinds[item.category_id]
-        for i, month in enumerate(months):
-            if (i, item.id) in from_item or not on_schedule(item, month):
-                continue
-            candidates = typed.get((i, item.category_id, normalise(item.label)))
-            if not candidates:
-                continue
-            line = min(candidates, key=lambda p: (abs(p.amount - item.amount), p.day))
-            candidates.remove(line)
-            fixed[item.category_id][i] += figure(line.amount, kind)
-            matched[item.category_id][i] += figure(item.amount, kind)
     return {
         c: Series(kinds[c], tuple(total[c]), tuple(fixed[c]), tuple(matched[c]), start.get(c))
         for c in kinds

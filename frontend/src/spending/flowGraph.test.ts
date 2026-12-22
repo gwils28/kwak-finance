@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { type FlowEntry, flowGraph } from "./flowGraph";
+import { type FlowEntry, flowGraph, grouped } from "./flowGraph";
 
 const entry = (key: string, side: "in" | "out", amount: number): FlowEntry => ({
   key,
@@ -60,4 +60,21 @@ test("a small carried rest stays drawn beside a dominant income", () => {
     "Money in",
   );
   expect(g.nodes.map((n) => n.label)).toEqual(["Salaries", "Carried", "Money in", "Housing"]);
+});
+
+test("the smallest categories are one flow, never one over its targets", () => {
+  const flow = (i: number, over = false): FlowEntry => ({
+    key: `c${i}`,
+    label: `c${i}`,
+    side: "out",
+    role: over ? "overspent" : "spent",
+    amount: 100 - i,
+    over,
+  });
+  const right = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => flow(i, i === 8));
+  const drawn = grouped(right, (n) => `Others (${n})`);
+  expect(drawn.map((e) => e.label).slice(7)).toEqual(["c8", "Others (2)"]);
+  expect(drawn.find((e) => e.key === "c8")?.role).toBe("overspent");
+  const sum = (all: FlowEntry[]) => all.reduce((s, e) => s + e.amount, 0);
+  expect(sum(drawn)).toBe(sum(right));
 });

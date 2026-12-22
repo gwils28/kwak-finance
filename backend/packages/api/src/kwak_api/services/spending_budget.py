@@ -126,6 +126,7 @@ def pieces(db: Session, household_id: UUID, first: Month, last: Month) -> list[P
             SpendingLine.amount,
             SpendingLine.label,
             SpendingLine.fixed_expense_id,
+            SpendingLine.id,
         )
         .where(*in_period, SpendingLine.category_id.is_not(None))
         .order_by(SpendingLine.day, SpendingLine.created_at, SpendingLine.id)
@@ -137,13 +138,14 @@ def pieces(db: Session, household_id: UUID, first: Month, last: Month) -> list[P
             SpendingLinePart.amount,
             SpendingLine.label,
             SpendingLine.fixed_expense_id,
+            SpendingLine.id,
         )
         .join(SpendingLine, SpendingLine.id == SpendingLinePart.line_id)
         .where(*in_period)
         .order_by(SpendingLine.day, SpendingLine.created_at, SpendingLinePart.position)
     )
-    out = [Piece(c, d, a, label, f) for c, d, a, label, f in own if c is not None]
-    out += [Piece(c, d, a, label, f, split=True) for c, d, a, label, f in parts]
+    out = [Piece(c, d, a, label, f, line_id=i) for c, d, a, label, f, i in own if c is not None]
+    out += [Piece(c, d, a, label, f, split=True, line_id=i) for c, d, a, label, f, i in parts]
     return out
 
 

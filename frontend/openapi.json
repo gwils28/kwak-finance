@@ -7839,6 +7839,114 @@
         "title": "SpendingCellOut",
         "type": "object"
       },
+      "SpendingChangeOut": {
+        "properties": {
+          "after": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "After",
+            "type": "string"
+          },
+          "average_after": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average After"
+          },
+          "average_before": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Before"
+          },
+          "before": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Before",
+            "type": "string"
+          },
+          "category_id": {
+            "format": "uuid",
+            "title": "Category Id",
+            "type": "string"
+          },
+          "change": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Change",
+            "type": "string"
+          },
+          "count_after": {
+            "title": "Count After",
+            "type": "integer"
+          },
+          "count_before": {
+            "title": "Count Before",
+            "type": "integer"
+          },
+          "dearer": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Dearer",
+            "type": "string"
+          },
+          "fixed": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Fixed",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "often": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Often",
+            "type": "string"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/Verdict"
+          }
+        },
+        "required": [
+          "category_id",
+          "name",
+          "before",
+          "after",
+          "change",
+          "count_before",
+          "count_after",
+          "average_before",
+          "average_after",
+          "often",
+          "dearer",
+          "fixed",
+          "verdict",
+          "score"
+        ],
+        "title": "SpendingChangeOut",
+        "type": "object"
+      },
       "SpendingChangesOut": {
         "description": "Relative changes, None from a zero reference.",
         "properties": {
@@ -7900,6 +8008,59 @@
         "title": "SpendingChangesOut",
         "type": "object"
       },
+      "SpendingComparisonOut": {
+        "properties": {
+          "before_end": {
+            "title": "Before End",
+            "type": "string"
+          },
+          "before_start": {
+            "title": "Before Start",
+            "type": "string"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/SpendingChangeOut"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "end": {
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          },
+          "whole": {
+            "title": "Whole",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "before_start",
+          "before_end",
+          "day",
+          "whole",
+          "changes"
+        ],
+        "title": "SpendingComparisonOut",
+        "type": "object"
+      },
       "SpendingDayOut": {
         "properties": {
           "day": {
@@ -7918,6 +8079,48 @@
           "spent"
         ],
         "title": "SpendingDayOut",
+        "type": "object"
+      },
+      "SpendingDotOut": {
+        "properties": {
+          "amount": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Amount",
+            "type": "string"
+          },
+          "category_id": {
+            "format": "uuid",
+            "title": "Category Id",
+            "type": "string"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "ratio": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Ratio",
+            "type": "string"
+          },
+          "unusual": {
+            "title": "Unusual",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "category_id",
+          "day",
+          "label",
+          "amount",
+          "ratio",
+          "unusual"
+        ],
+        "title": "SpendingDotOut",
         "type": "object"
       },
       "SpendingFiguresOut": {
@@ -8027,6 +8230,112 @@
           "over"
         ],
         "title": "SpendingFlowOut",
+        "type": "object"
+      },
+      "SpendingInsightsOut": {
+        "properties": {
+          "below_zero": {
+            "title": "Below Zero",
+            "type": "integer"
+          },
+          "comparison": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpendingComparisonOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dots": {
+            "items": {
+              "$ref": "#/components/schemas/SpendingDotOut"
+            },
+            "title": "Dots",
+            "type": "array"
+          },
+          "dots_from": {
+            "title": "Dots From",
+            "type": "string"
+          },
+          "min_lines": {
+            "title": "Min Lines",
+            "type": "integer"
+          },
+          "ranking": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Ranking",
+            "type": "array"
+          },
+          "room": {
+            "$ref": "#/components/schemas/SpendingRoomOut"
+          },
+          "swing": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SpendingSwingShareOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Swing"
+          },
+          "swing_from_lines": {
+            "title": "Swing From Lines",
+            "type": "boolean"
+          },
+          "swing_months": {
+            "title": "Swing Months",
+            "type": "integer"
+          },
+          "usual": {
+            "items": {
+              "$ref": "#/components/schemas/SpendingUsualOut"
+            },
+            "title": "Usual",
+            "type": "array"
+          },
+          "usual_month": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usual Month"
+          },
+          "usual_months": {
+            "title": "Usual Months",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ranking",
+          "usual_month",
+          "usual_months",
+          "below_zero",
+          "comparison",
+          "room",
+          "dots_from",
+          "dots",
+          "usual",
+          "min_lines",
+          "swing",
+          "swing_months",
+          "swing_from_lines"
+        ],
+        "title": "SpendingInsightsOut",
         "type": "object"
       },
       "SpendingMatrixOut": {
@@ -8274,6 +8583,97 @@
         "title": "SpendingMonthOut",
         "type": "object"
       },
+      "SpendingPaceMonthOut": {
+        "properties": {
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "spent": {
+            "items": {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            },
+            "title": "Spent",
+            "type": "array"
+          }
+        },
+        "required": [
+          "month",
+          "spent"
+        ],
+        "title": "SpendingPaceMonthOut",
+        "type": "object"
+      },
+      "SpendingPaceOut": {
+        "properties": {
+          "current": {
+            "items": {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            },
+            "title": "Current",
+            "type": "array"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "high": {
+            "items": {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            },
+            "title": "High",
+            "type": "array"
+          },
+          "low": {
+            "items": {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            },
+            "title": "Low",
+            "type": "array"
+          },
+          "middle": {
+            "items": {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            },
+            "title": "Middle",
+            "type": "array"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "past": {
+            "items": {
+              "$ref": "#/components/schemas/SpendingPaceMonthOut"
+            },
+            "title": "Past",
+            "type": "array"
+          }
+        },
+        "required": [
+          "month",
+          "day",
+          "current",
+          "past",
+          "middle",
+          "low",
+          "high"
+        ],
+        "title": "SpendingPaceOut",
+        "type": "object"
+      },
       "SpendingProgressLineOut": {
         "properties": {
           "category_id": {
@@ -8405,6 +8805,16 @@
             "title": "By Category",
             "type": "array"
           },
+          "carried_in": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Carried In",
+            "type": "string"
+          },
+          "carried_out": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Carried Out",
+            "type": "string"
+          },
           "income": {
             "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
             "title": "Income",
@@ -8436,6 +8846,8 @@
           "spent",
           "saved",
           "rest",
+          "carried_in",
+          "carried_out",
           "by_category"
         ],
         "title": "SpendingReportMonthOut",
@@ -8663,6 +9075,38 @@
         "title": "SpendingRestoreOut",
         "type": "object"
       },
+      "SpendingRoomOut": {
+        "properties": {
+          "fixed_mandatory": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Fixed Mandatory",
+            "type": "string"
+          },
+          "fixed_optional": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Fixed Optional",
+            "type": "string"
+          },
+          "variable_chosen": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Variable Chosen",
+            "type": "string"
+          },
+          "variable_essential": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Variable Essential",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fixed_mandatory",
+          "fixed_optional",
+          "variable_essential",
+          "variable_chosen"
+        ],
+        "title": "SpendingRoomOut",
+        "type": "object"
+      },
       "SpendingSavingsLineOut": {
         "properties": {
           "category_id": {
@@ -8715,6 +9159,31 @@
           "status"
         ],
         "title": "SpendingSavingsLineOut",
+        "type": "object"
+      },
+      "SpendingSwingShareOut": {
+        "properties": {
+          "category_id": {
+            "format": "uuid",
+            "title": "Category Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "share": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Share",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category_id",
+          "name",
+          "share"
+        ],
+        "title": "SpendingSwingShareOut",
         "type": "object"
       },
       "SpendingTargetIn": {
@@ -8806,6 +9275,36 @@
           "share"
         ],
         "title": "SpendingTopOut",
+        "type": "object"
+      },
+      "SpendingUsualOut": {
+        "properties": {
+          "category_id": {
+            "format": "uuid",
+            "title": "Category Id",
+            "type": "string"
+          },
+          "lines": {
+            "title": "Lines",
+            "type": "integer"
+          },
+          "median": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Median",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category_id",
+          "name",
+          "lines",
+          "median"
+        ],
+        "title": "SpendingUsualOut",
         "type": "object"
       },
       "SpendingYearLineOut": {
@@ -9276,6 +9775,15 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "Verdict": {
+        "enum": [
+          "clear",
+          "chance",
+          "few"
+        ],
+        "title": "Verdict",
+        "type": "string"
       },
       "Visibility": {
         "enum": [
@@ -14374,6 +14882,161 @@
           }
         },
         "summary": "Spending Report",
+        "tags": [
+          "spending"
+        ]
+      }
+    },
+    "/api/spending/report/insights": {
+      "get": {
+        "description": "The statistics of the same period as the report (F-DSH-7).",
+        "operationId": "spendingReportInsights",
+        "parameters": [
+          {
+            "description": "First month, YYYY-MM",
+            "in": "query",
+            "name": "start",
+            "required": true,
+            "schema": {
+              "description": "First month, YYYY-MM",
+              "maxLength": 7,
+              "title": "Start",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Last month, YYYY-MM, included",
+            "in": "query",
+            "name": "end",
+            "required": true,
+            "schema": {
+              "description": "Last month, YYYY-MM, included",
+              "maxLength": 7,
+              "title": "End",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "kwak_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kwak Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpendingInsightsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Spending Report Insights",
+        "tags": [
+          "spending"
+        ]
+      }
+    },
+    "/api/spending/report/pace": {
+      "get": {
+        "description": "A month's variable spending day by day against the months before it (F-DSH-7).",
+        "operationId": "spendingReportPace",
+        "parameters": [
+          {
+            "description": "YYYY-MM, this month at the latest",
+            "in": "query",
+            "name": "month",
+            "required": true,
+            "schema": {
+              "description": "YYYY-MM, this month at the latest",
+              "maxLength": 7,
+              "title": "Month",
+              "type": "string"
+            }
+          },
+          {
+            "description": "One category only",
+            "in": "query",
+            "name": "category_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One category only",
+              "title": "Category Id"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "kwak_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kwak Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpendingPaceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Spending Report Pace",
         "tags": [
           "spending"
         ]

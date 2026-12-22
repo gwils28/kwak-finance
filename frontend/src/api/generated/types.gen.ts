@@ -4053,6 +4053,65 @@ export type SpendingCellOut = {
 };
 
 /**
+ * SpendingChangeOut
+ */
+export type SpendingChangeOut = {
+    /**
+     * After
+     */
+    after: string;
+    /**
+     * Average After
+     */
+    average_after: string | null;
+    /**
+     * Average Before
+     */
+    average_before: string | null;
+    /**
+     * Before
+     */
+    before: string;
+    /**
+     * Category Id
+     */
+    category_id: string;
+    /**
+     * Change
+     */
+    change: string;
+    /**
+     * Count After
+     */
+    count_after: number;
+    /**
+     * Count Before
+     */
+    count_before: number;
+    /**
+     * Dearer
+     */
+    dearer: string;
+    /**
+     * Fixed
+     */
+    fixed: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Often
+     */
+    often: string;
+    /**
+     * Score
+     */
+    score: string | null;
+    verdict: Verdict;
+};
+
+/**
  * SpendingChangesOut
  *
  * Relative changes, None from a zero reference.
@@ -4077,6 +4136,40 @@ export type SpendingChangesOut = {
 };
 
 /**
+ * SpendingComparisonOut
+ */
+export type SpendingComparisonOut = {
+    /**
+     * Before End
+     */
+    before_end: string;
+    /**
+     * Before Start
+     */
+    before_start: string;
+    /**
+     * Changes
+     */
+    changes: Array<SpendingChangeOut>;
+    /**
+     * Day
+     */
+    day: number | null;
+    /**
+     * End
+     */
+    end: string;
+    /**
+     * Start
+     */
+    start: string;
+    /**
+     * Whole
+     */
+    whole: boolean;
+};
+
+/**
  * SpendingDayOut
  */
 export type SpendingDayOut = {
@@ -4088,6 +4181,36 @@ export type SpendingDayOut = {
      * Spent
      */
     spent: string;
+};
+
+/**
+ * SpendingDotOut
+ */
+export type SpendingDotOut = {
+    /**
+     * Amount
+     */
+    amount: string;
+    /**
+     * Category Id
+     */
+    category_id: string;
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Ratio
+     */
+    ratio: string;
+    /**
+     * Unusual
+     */
+    unusual: boolean;
 };
 
 /**
@@ -4146,6 +4269,58 @@ export type SpendingFlowOut = {
      */
     over: boolean;
     side: Side;
+};
+
+/**
+ * SpendingInsightsOut
+ */
+export type SpendingInsightsOut = {
+    /**
+     * Below Zero
+     */
+    below_zero: number;
+    comparison: SpendingComparisonOut | null;
+    /**
+     * Dots
+     */
+    dots: Array<SpendingDotOut>;
+    /**
+     * Dots From
+     */
+    dots_from: string;
+    /**
+     * Min Lines
+     */
+    min_lines: number;
+    /**
+     * Ranking
+     */
+    ranking: Array<string>;
+    room: SpendingRoomOut;
+    /**
+     * Swing
+     */
+    swing: Array<SpendingSwingShareOut> | null;
+    /**
+     * Swing From Lines
+     */
+    swing_from_lines: boolean;
+    /**
+     * Swing Months
+     */
+    swing_months: number;
+    /**
+     * Usual
+     */
+    usual: Array<SpendingUsualOut>;
+    /**
+     * Usual Month
+     */
+    usual_month: string | null;
+    /**
+     * Usual Months
+     */
+    usual_months: number;
 };
 
 /**
@@ -4253,6 +4428,54 @@ export type SpendingMonthOut = {
 };
 
 /**
+ * SpendingPaceMonthOut
+ */
+export type SpendingPaceMonthOut = {
+    /**
+     * Month
+     */
+    month: string;
+    /**
+     * Spent
+     */
+    spent: Array<string>;
+};
+
+/**
+ * SpendingPaceOut
+ */
+export type SpendingPaceOut = {
+    /**
+     * Current
+     */
+    current: Array<string>;
+    /**
+     * Day
+     */
+    day: number | null;
+    /**
+     * High
+     */
+    high: Array<string>;
+    /**
+     * Low
+     */
+    low: Array<string>;
+    /**
+     * Middle
+     */
+    middle: Array<string>;
+    /**
+     * Month
+     */
+    month: string;
+    /**
+     * Past
+     */
+    past: Array<SpendingPaceMonthOut>;
+};
+
+/**
  * SpendingProgressLineOut
  */
 export type SpendingProgressLineOut = {
@@ -4331,6 +4554,14 @@ export type SpendingReportMonthOut = {
      * By Category
      */
     by_category: Array<SpendingReportCategoryOut>;
+    /**
+     * Carried In
+     */
+    carried_in: string;
+    /**
+     * Carried Out
+     */
+    carried_out: string;
     /**
      * Income
      */
@@ -4479,6 +4710,28 @@ export type SpendingRestoreOut = {
 };
 
 /**
+ * SpendingRoomOut
+ */
+export type SpendingRoomOut = {
+    /**
+     * Fixed Mandatory
+     */
+    fixed_mandatory: string;
+    /**
+     * Fixed Optional
+     */
+    fixed_optional: string;
+    /**
+     * Variable Chosen
+     */
+    variable_chosen: string;
+    /**
+     * Variable Essential
+     */
+    variable_essential: string;
+};
+
+/**
  * SpendingSavingsLineOut
  */
 export type SpendingSavingsLineOut = {
@@ -4507,6 +4760,24 @@ export type SpendingSavingsLineOut = {
      */
     share: string | null;
     status: SavingsStatus;
+};
+
+/**
+ * SpendingSwingShareOut
+ */
+export type SpendingSwingShareOut = {
+    /**
+     * Category Id
+     */
+    category_id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Share
+     */
+    share: string;
 };
 
 /**
@@ -4553,6 +4824,28 @@ export type SpendingTopOut = {
      * Spent
      */
     spent: string;
+};
+
+/**
+ * SpendingUsualOut
+ */
+export type SpendingUsualOut = {
+    /**
+     * Category Id
+     */
+    category_id: string;
+    /**
+     * Lines
+     */
+    lines: number;
+    /**
+     * Median
+     */
+    median: string;
+    /**
+     * Name
+     */
+    name: string;
 };
 
 /**
@@ -4822,6 +5115,11 @@ export type ValidationError = {
      */
     type: string;
 };
+
+/**
+ * Verdict
+ */
+export type Verdict = 'clear' | 'chance' | 'few';
 
 /**
  * Visibility
@@ -7284,6 +7582,82 @@ export type SpendingReportResponses = {
 };
 
 export type SpendingReportResponse = SpendingReportResponses[keyof SpendingReportResponses];
+
+export type SpendingReportInsightsData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Start
+         *
+         * First month, YYYY-MM
+         */
+        start: string;
+        /**
+         * End
+         *
+         * Last month, YYYY-MM, included
+         */
+        end: string;
+    };
+    url: '/api/spending/report/insights';
+};
+
+export type SpendingReportInsightsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpendingReportInsightsError = SpendingReportInsightsErrors[keyof SpendingReportInsightsErrors];
+
+export type SpendingReportInsightsResponses = {
+    /**
+     * Successful Response
+     */
+    200: SpendingInsightsOut;
+};
+
+export type SpendingReportInsightsResponse = SpendingReportInsightsResponses[keyof SpendingReportInsightsResponses];
+
+export type SpendingReportPaceData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Month
+         *
+         * YYYY-MM, this month at the latest
+         */
+        month: string;
+        /**
+         * Category Id
+         *
+         * One category only
+         */
+        category_id?: string | null;
+    };
+    url: '/api/spending/report/pace';
+};
+
+export type SpendingReportPaceErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SpendingReportPaceError = SpendingReportPaceErrors[keyof SpendingReportPaceErrors];
+
+export type SpendingReportPaceResponses = {
+    /**
+     * Successful Response
+     */
+    200: SpendingPaceOut;
+};
+
+export type SpendingReportPaceResponse = SpendingReportPaceResponses[keyof SpendingReportPaceResponses];
 
 export type ListTargetsData = {
     body?: never;

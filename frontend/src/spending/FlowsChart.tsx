@@ -9,7 +9,7 @@ import type { SpendingFlowOut } from "../api/generated";
 import { Card, DataTable, TOOLTIP } from "../dashboard/charts";
 import { useI18n } from "../i18n";
 import { formatEurWhole, formatPercent } from "../lib/money";
-import { type FlowEntry as Entry, flowGraph, type FlowRole as Role } from "./flowGraph";
+import { type FlowEntry as Entry, flowGraph, grouped, type FlowRole as Role } from "./flowGraph";
 
 const FILL: Record<Role, string> = {
   income: "var(--color-flow-in)",
@@ -36,13 +36,42 @@ function roleOf(f: SpendingFlowOut): Role {
   return "other";
 }
 
+/** The flows on a phone, where a Sankey has no room: a bar each, what came in then out. */
+function FlowBars({ title, entries, total }: { title: string; entries: Entry[]; total: number }) {
+  return (
+    <div className="flex flex-col gap-2 text-sm">
+      <h3 className="font-semibold">{title}</h3>
+      {entries.map((e) => (
+        <div key={e.key}>
+          <p className="flex justify-between gap-3">
+            <span>{e.label}</span>
+            <strong className="tabular-nums">{formatEurWhole(e.amount)}</strong>
+          </p>
+          <span
+            aria-hidden="true"
+            className="block h-2 rounded-r"
+            style={{ width: `${(e.amount / total) * 100}%`, background: FILL[e.role] }}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /**
  * Where a report's money came from and went (F-DSH-2): income by category and money taken
  * back from savings on the left, spending by category, savings and the rest on the right.
  * Every node is labelled, the colours have a legend, and the table says each flow's status in
  * words.
  */
-export function FlowsChart({ flows }: { flows: SpendingFlowOut[] }) {
+export function FlowsChart({
+  flows,
+  focus = null,
+}: {
+  flows: SpendingFlowOut[];
+  /** The one category to keep in full colour. */
+  focus?: string | null;
+}) {
   const { t } = useI18n();
   const w = t.reports.flows;
   const entries: Entry[] = flows.map((f, i) => ({
@@ -71,10 +100,15 @@ export function FlowsChart({ flows }: { flows: SpendingFlowOut[] }) {
   const left = bySize("in");
   const right = bySize("out");
   const total = left.reduce((sum, e) => sum + e.amount, 0);
-  const { hub, ...data } = flowGraph(left, right, w.hub);
+  const drawn = grouped(right, w.others);
+  const { hub, ...data } = flowGraph(left, drawn, w.hub);
+  const focused = focus === null ? null : `out:spending:${focus}`;
+  // A category folded into the others is not on the chart: nothing to single out.
+  const faded = (e: { key?: string }) =>
+    focused !== null && drawn.some((d) => d.key === focused) && e.key !== focused;
   // A single source is the hub: it keeps its colour and its label on the left.
   const single = left.length === 1;
-  const height = Math.max(240, Math.max(left.length, right.length) * 44 + 40);
+  const height = Math.max(240, Math.max(left.length, drawn.length) * 44 + 40);
   const shown = [...left, ...right];
 
   const Node = ({ x, y, width, height: h, payload, index }: SankeyNodeProps) => {
@@ -118,13 +152,13 @@ export function FlowsChart({ flows }: { flows: SpendingFlowOut[] }) {
       linkWidth,
       payload,
     } = props;
-    const role = (payload as unknown as { role: Role }).role;
+    const { role, target } = payload as unknown as { role: Role; target: Entry };
     return (
       <path
         d={`M${sourceX},${sourceY} C${sourceControlX},${sourceY} ${targetControlX},${targetY} ${targetX},${targetY}`}
         fill="none"
         stroke={FILL[role]}
-        strokeOpacity={0.35}
+        strokeOpacity={target.key !== "hub" && faded(target) ? 0.12 : 0.35}
         strokeWidth={Math.max(linkWidth, 1)}
       />
     );
@@ -136,8 +170,12 @@ export function FlowsChart({ flows }: { flows: SpendingFlowOut[] }) {
         <p className="text-sm text-muted">{w.none}</p>
       ) : (
         <>
-          <div className="overflow-x-auto">
-            <div style={{ height, minWidth: 640 }}>
+          <div className="flex flex-col gap-4 sm:hidden">
+            <FlowBars title={w.in} entries={left} total={total} />
+            <FlowBars title={w.out} entries={drawn} total={total} />
+          </div>
+          <div className="hidden sm:block">
+            <div style={{ height }}>
               <ResponsiveContainer width="100%" height="100%">
                 <Sankey
                   data={data}

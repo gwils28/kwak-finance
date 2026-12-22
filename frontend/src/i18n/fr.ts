@@ -12,6 +12,7 @@ import { guideFr } from "./guide";
 import { householdFr } from "./household";
 import { overviewFr } from "./overview";
 import { projectionFr } from "./projection";
+import { reportInsightsFr } from "./reportInsights";
 import { reportsFr } from "./reports";
 import { retirementFr } from "./retirement";
 import { runGuideFr } from "./runGuide";
@@ -30,6 +31,7 @@ export const fr: Messages = {
   spendingBudget: spendingBudgetFr,
   overview: overviewFr,
   reports: reportsFr,
+  reportInsights: reportInsightsFr,
   forecast: forecastFr,
   activity: activityFr,
   audit: auditFr,

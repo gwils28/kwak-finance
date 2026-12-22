@@ -5,6 +5,7 @@ Spent and saved are positive amounts here; ratios have four decimals (0.1 = 10 %
 """
 
 import enum
+from datetime import date
 from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
@@ -13,9 +14,10 @@ from fastapi import APIRouter, Query
 from kwak_core.budget import Month
 from kwak_core.categories import CategoryKind
 from kwak_core.money import quantize
-from kwak_core.reports import relative_change, report_period
+from kwak_core.reports import ReportPeriod, relative_change, report_period
 from kwak_core.spending_report import FlowKind, Side, period_lines
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
 
 from kwak_api.auth.routes import CurrentSession, Db, Now
 from kwak_api.services import spending_budget
@@ -80,6 +82,8 @@ class SpendingReportMonthOut(BaseModel):
     spent: Decimal
     saved: Decimal
     rest: Decimal
+    carried_in: Decimal
+    carried_out: Decimal
     by_category: list[SpendingReportCategoryOut]
     """The expense categories that spent that month."""
 
@@ -124,6 +128,24 @@ def _change(current: Decimal, previous: Decimal, compared: bool) -> Decimal | No
     return _ratio(relative_change(current, previous)) if compared else None
 
 
+def covered(
+    db: Session, household_id: UUID, today: date, start: str, end: str
+) -> tuple[ReportPeriod, Month | None]:
+    """The period asked for, and the first month with a line (None before any data)."""
+    first, last = _month(start), _month(end)
+    count = (last.year - first.year) * 12 + last.month - first.month + 1
+    if not 1 <= count <= MAX_MONTHS:
+        raise _unprocessable(f"a report covers 1 to {MAX_MONTHS} months, from start to end")
+    since = spending_budget.first_month(db, household_id)
+    # A period over before any data is simply empty.
+    if since is not None and last < since:
+        since = None
+    try:
+        return report_period(first, last, current=Month.of(today), since=since), since
+    except ValueError as exc:
+        raise _unprocessable(str(exc)) from None
+
+
 @router.get("/report")
 def spending_report(
     user_session: CurrentSession,
@@ -138,19 +160,7 @@ def spending_report(
     A period running past the current month stops there and is compared with the same months
     of the period before; months before the first line are left out."""
     household_id = user_session.user.household_id
-    first, last = _month(start), _month(end)
-    count = (last.year - first.year) * 12 + last.month - first.month + 1
-    if not 1 <= count <= MAX_MONTHS:
-        raise _unprocessable(f"a report covers 1 to {MAX_MONTHS} months, from start to end")
-    since = spending_budget.first_month(db, household_id)
-    # A period over before any data is simply empty.
-    if since is not None and last < since:
-        since = None
-    try:
-        period = report_period(first, last, current=Month.of(now.date()), since=since)
-    except ValueError as exc:
-        raise _unprocessable(str(exc)) from None
-
+    period, since = covered(db, household_id, now.date(), start, end)
     r = service.report(db, household_id, period)
     months = Decimal(period.months)
     compared = period.compared
@@ -213,6 +223,8 @@ def spending_report(
                 spent=quantize(f.spent),
                 saved=quantize(f.saved),
                 rest=quantize(f.rest),
+                carried_in=quantize(f.carried_in),
+                carried_out=quantize(f.carried_out),
                 by_category=sorted(
                     (
                         SpendingReportCategoryOut(

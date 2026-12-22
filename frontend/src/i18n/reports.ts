@@ -1,7 +1,6 @@
 export const reportsEn = {
   title: "Reports",
-  intro:
-    "Income, spending and savings by category over any period of months, against the period just before.",
+  intro: "What happened to your money over any period of months, and what to act on.",
   period: "Period",
   presets: {
     thisMonth: "This month",
@@ -24,16 +23,11 @@ export const reportsEn = {
   notCompared: (month: string) =>
     `The period before starts before ${month}, the first month with a line: nothing is compared.`,
   future: "A report covers months up to this one: choose a first month that has started.",
-  summary: "Totals",
   income: "Income",
   spent: "Spending",
   saved: "Saved",
   rest: "Rest",
-  savingsRate: "Savings rate",
-  versus: (change: string) => `${change} vs the period before`,
-  noPrevious: "Nothing the period before",
   byCategory: "By category",
-  byCategoryHelp: "A split line counts in each of its parts' categories.",
   sections: { income: "Income", spending: "Spending", savings: "Savings" },
   category: "Category",
   total: "Total",
@@ -43,19 +37,14 @@ export const reportsEn = {
   change: "Change",
   sectionTotal: (section: string) => `Total ${section.toLowerCase()}`,
   nothing: "No lines in this period.",
-  spendingChart: "Spending by category",
-  spendingChartHelp: "Over the whole period, the largest first.",
-  spendingChartTable: "Spending by category over the period",
   overMonths: "Month by month",
-  overMonthsHelp:
-    "Each month's spending by category, the six largest of the period in colour and the rest in grey, with the total spending line against the income line.",
-  otherCategories: "Other categories",
   totalSpent: "Total spending",
   overMonthsTable: "Income, spending, savings and rest by month",
   month: "Month",
   flows: {
     title: "Money flows",
     help: "Where the period's income, by category, went: spending, savings and what is left unallocated, with the rest carried from the month before and to the next.",
+    others: (count: number) => `Others (${count})`,
     none: "No money in or out over this period.",
     hub: "Available",
     income: "Income",
@@ -92,8 +81,7 @@ export const reportsEn = {
 
 export const reportsFr: typeof reportsEn = {
   title: "Rapports",
-  intro:
-    "Revenus, dépenses et épargne par catégorie sur n'importe quelle période de mois, face à la période juste avant.",
+  intro: "Ce que votre argent est devenu sur n'importe quelle période de mois, et sur quoi agir.",
   period: "Période",
   presets: {
     thisMonth: "Ce mois-ci",
@@ -116,16 +104,11 @@ export const reportsFr: typeof reportsEn = {
   notCompared: (month) =>
     `La période d'avant commence avant ${month}, le premier mois avec une ligne : rien n'est comparé.`,
   future: "Un rapport couvre les mois jusqu'à celui-ci : choisissez un premier mois déjà commencé.",
-  summary: "Totaux",
   income: "Revenus",
   spent: "Dépenses",
   saved: "Épargné",
   rest: "Reste",
-  savingsRate: "Taux d'épargne",
-  versus: (change) => `${change} par rapport à la période d'avant`,
-  noPrevious: "Rien sur la période d'avant",
   byCategory: "Par catégorie",
-  byCategoryHelp: "Une ligne ventilée compte dans la catégorie de chacune de ses parts.",
   sections: { income: "Revenus", spending: "Dépenses", savings: "Épargne" },
   category: "Catégorie",
   total: "Total",
@@ -135,19 +118,14 @@ export const reportsFr: typeof reportsEn = {
   change: "Évolution",
   sectionTotal: (section) => `Total ${section.toLowerCase()}`,
   nothing: "Aucune ligne sur cette période.",
-  spendingChart: "Dépenses par catégorie",
-  spendingChartHelp: "Sur toute la période, la plus grosse d'abord.",
-  spendingChartTable: "Dépenses par catégorie sur la période",
   overMonths: "Mois par mois",
-  overMonthsHelp:
-    "Les dépenses de chaque mois par catégorie, les six plus grosses de la période en couleur et les autres en gris, avec la courbe du total des dépenses face à celle des revenus.",
-  otherCategories: "Autres catégories",
   totalSpent: "Total des dépenses",
   overMonthsTable: "Revenus, dépenses, épargne et reste par mois",
   month: "Mois",
   flows: {
     title: "Flux d'argent",
     help: "Où sont allés les revenus de la période, par catégorie : dépenses, épargne et restant non alloué, avec le reste reporté du mois d'avant et vers le mois suivant.",
+    others: (count) => `Autres (${count})`,
     none: "Aucune entrée ni sortie d'argent sur cette période.",
     hub: "Disponible",
     income: "Revenus",
