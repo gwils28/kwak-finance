@@ -18,6 +18,7 @@ from kwak_api.projection.routes import router as projection_router
 from kwak_api.retirement.routes import router as retirement_router
 from kwak_api.settings import Settings
 from kwak_api.spending.budget import router as spending_budget_router
+from kwak_api.spending.insights import router as spending_insights_router
 from kwak_api.spending.report import router as spending_report_router
 from kwak_api.spending.routes import router as spending_router
 from kwak_api.wealth.routes import router as wealth_router
@@ -67,6 +68,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(spending_router)
     app.include_router(spending_budget_router)
     app.include_router(spending_report_router)
+    app.include_router(spending_insights_router)
     app.include_router(forecast_router)
     return app
 

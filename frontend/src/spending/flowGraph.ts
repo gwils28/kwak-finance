@@ -55,3 +55,27 @@ export function flowGraph(
     hub,
   };
 }
+
+/** Beyond, the smallest categories are one flow: the table lists each. */
+const MAX_CATEGORIES = 7;
+
+/** The flows out, with the smallest categories as one, named by `name`. A category over its
+ * targets always keeps its own flow and its colour. */
+export function grouped(right: FlowEntry[], name: (count: number) => string): FlowEntry[] {
+  const spending = right.filter((e) => e.role === "spent" || e.role === "overspent");
+  const small = spending.slice(MAX_CATEGORIES).filter((e) => e.role === "spent");
+  if (small.length < 2) return right;
+  const others: FlowEntry = {
+    key: "out:others",
+    label: name(small.length),
+    side: "out",
+    role: "spent",
+    amount: small.reduce((sum, e) => sum + e.amount, 0),
+    over: false,
+  };
+  return [
+    ...spending.filter((e) => !small.includes(e)),
+    others,
+    ...right.filter((e) => !spending.includes(e)),
+  ];
+}

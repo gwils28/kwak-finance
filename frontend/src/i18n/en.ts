@@ -11,6 +11,7 @@ import { guideEn } from "./guide";
 import { householdEn } from "./household";
 import { overviewEn } from "./overview";
 import { projectionEn } from "./projection";
+import { reportInsightsEn } from "./reportInsights";
 import { reportsEn } from "./reports";
 import { retirementEn } from "./retirement";
 import { runGuideEn } from "./runGuide";
@@ -30,6 +31,7 @@ export const en = {
   spendingBudget: spendingBudgetEn,
   overview: overviewEn,
   reports: reportsEn,
+  reportInsights: reportInsightsEn,
   forecast: forecastEn,
   activity: activityEn,
   audit: auditEn,

@@ -1,8 +1,12 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
+import type { SpendingChangeOut } from "../api/generated";
 import { fakeApi, owner } from "../test/fakeApi";
 import { TestApp } from "../test/TestApp";
+import { mostOf } from "./CategoryCards";
+import { segments, verdict } from "./ChangesCard";
+import { logTicks } from "./UnusualCard";
 
 beforeAll(() => {
   // Recharts measures its container; jsdom has no layout engine.
@@ -108,6 +112,8 @@ const report = {
     }),
   ],
   monthly: Array.from({ length: 12 }, (_, i) => ({
+    carried_in: "0.00",
+    carried_out: "0.00",
     month: `2026-${String(i + 1).padStart(2, "0")}`,
     income: "2500.00",
     spent: "1750.00",
@@ -152,9 +158,90 @@ const report = {
   ],
 };
 
-function api(answer: (url: URL) => object = () => report) {
+const insights = {
+  ranking: ["c-housing", "c-groceries"],
+  usual_month: "1700.00",
+  usual_months: 2,
+  below_zero: 0,
+  comparison: {
+    start: "2026-10",
+    end: "2026-10",
+    before_start: "2026-09",
+    before_end: "2026-09",
+    day: 14,
+    whole: true,
+    changes: [
+      {
+        category_id: "c-groceries",
+        name: "Groceries",
+        before: "120.00",
+        after: "210.00",
+        change: "90.00",
+        count_before: 4,
+        count_after: 6,
+        average_before: "30.00",
+        average_after: "35.00",
+        often: "65.00",
+        dearer: "25.00",
+        fixed: "0.00",
+        verdict: "few",
+        score: null,
+      },
+    ],
+  },
+  room: {
+    fixed_mandatory: "12000.00",
+    fixed_optional: "1000.00",
+    variable_essential: "6000.00",
+    variable_chosen: "2000.00",
+  },
+  dots_from: "2026-01",
+  dots: [
+    {
+      category_id: "c-groceries",
+      day: "2026-10-03",
+      label: "Market",
+      amount: "60.00",
+      ratio: "1.00",
+      unusual: false,
+    },
+    {
+      category_id: "c-groceries",
+      day: "2026-10-05",
+      label: "Feast",
+      amount: "265.00",
+      ratio: "4.42",
+      unusual: true,
+    },
+  ],
+  usual: [{ category_id: "c-groceries", name: "Groceries", lines: 12, median: "60.00" }],
+  min_lines: 10,
+  swing: [{ category_id: "c-groceries", name: "Groceries", share: "1.0000" }],
+  swing_months: 6,
+  swing_from_lines: false,
+};
+const pace = {
+  month: "2026-10",
+  day: 3,
+  current: ["10.00", "10.00", "40.00"],
+  past: [{ month: "2026-09", spent: Array(31).fill("25.00") }],
+  middle: Array(31).fill("25.00"),
+  low: [],
+  high: [],
+};
+
+function api(
+  answer: (url: URL) => object = () => report,
+  statistics: object = insights,
+  askedInsights: URL[] = [],
+) {
   const asked: URL[] = [];
   fakeApi({
+    "GET /api/spending/report/insights": (_, url) => {
+      askedInsights.push(url);
+      return Response.json(statistics);
+    },
+    "GET /api/spending/report/pace": () => Response.json(pace),
     "GET /api/auth/me": () => Response.json(owner),
     "GET /api/spending/report": (_, url) => {
       asked.push(url);
@@ -164,15 +251,15 @@ function api(answer: (url: URL) => object = () => report) {
   return asked;
 }
 
-test("the reports tab shows this year's totals against the year before", async () => {
+test("the reports tab shows this year's key figures", async () => {
   const asked = api();
   render(<TestApp path="/reports" />);
 
-  const summary = await screen.findByRole("region", { name: "Totals" });
-  expect(plain(summary.textContent)).toContain("Spending€21,000+5% vs the period before");
-  expect(plain(summary.textContent)).toContain("Savings rate30%");
-  expect(plain(summary.textContent)).toContain("Saved€2000% vs the period before");
-  expect(plain(summary.textContent)).toContain("Rest+€8,800Nothing the period before");
+  const summary = await screen.findByRole("region", { name: "Key figures" });
+  expect(plain(summary.textContent)).toContain("Spent€21,000€1,750 a month on average.");
+  expect(plain(summary.textContent)).toContain("The period's own result+€8,800");
+  expect(plain(summary.textContent)).toContain("Put aside€2001% of the income.");
+  expect(plain(summary.textContent)).toContain("Not spent30%");
   expect(screen.getByText(/Compared with Jan 2025 – Dec 2025/)).toBeInTheDocument();
   expect(asked[0]?.searchParams.get("start")).toBe("2026-01");
   expect(asked[0]?.searchParams.get("end")).toBe("2026-12");
@@ -183,7 +270,7 @@ test("a preset or a custom period changes the months asked for", async () => {
   const asked = api();
   render(<TestApp path="/reports" />);
   const user = userEvent.setup();
-  await screen.findByRole("region", { name: "Totals" });
+  await screen.findByRole("region", { name: "Key figures" });
 
   await user.selectOptions(screen.getByLabelText("Period"), "lastYear");
   await vi.waitFor(() => expect(asked.at(-1)?.searchParams.get("start")).toBe("2025-01"));
@@ -204,7 +291,7 @@ test("a custom period ending before it starts is not asked for", async () => {
   const asked = api();
   render(<TestApp path="/reports" />);
   const user = userEvent.setup();
-  await screen.findByRole("region", { name: "Totals" });
+  await screen.findByRole("region", { name: "Key figures" });
   await user.selectOptions(screen.getByLabelText("Period"), "custom");
   const count = asked.length;
   fireEvent.change(screen.getByLabelText("Last month"), { target: { value: "2020-01" } });
@@ -246,23 +333,6 @@ test("the money flows mark the spending over its targets, in colour and in words
   expect(rows).toContain("OutUnallocated€8,80029%");
 });
 
-test("the money flows come first, the totals after them", async () => {
-  api();
-  render(<TestApp path="/reports" />);
-  const flows = await screen.findByRole("region", { name: "Money flows" });
-  const totals = screen.getByRole("region", { name: "Totals" });
-  expect(flows.compareDocumentPosition(totals) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-});
-
-test("the spending chart has its table, the largest category first", async () => {
-  api();
-  render(<TestApp path="/reports" />);
-  const chart = await screen.findByRole("region", { name: "Spending by category" });
-  const table = within(chart).getByRole("table", { name: "Spending by category over the period" });
-  const rows = within(table).getAllByRole("row");
-  expect(plain(rows[1]?.textContent ?? "")).toBe("Housing€12,00057%");
-});
-
 test("a period without lines says so", async () => {
   api(() => ({ ...report, rows: [], flows: [] }));
   render(<TestApp path="/reports" />);
@@ -273,10 +343,14 @@ test("in French, the reports speak French", async () => {
   fakeApi({
     "GET /api/auth/me": () => Response.json({ ...owner, language: "fr" }),
     "GET /api/spending/report": () => Response.json(report),
+    "GET /api/spending/report/insights": () => Response.json(insights),
+    "GET /api/spending/report/pace": () => Response.json(pace),
   });
   render(<TestApp path="/reports" language="fr" />);
   expect(await screen.findByRole("heading", { name: "Rapports" })).toBeInTheDocument();
-  expect(await screen.findByRole("region", { name: "Totaux" })).toHaveTextContent("Taux d'épargne");
+  expect(await screen.findByRole("region", { name: "Chiffres clés" })).toHaveTextContent(
+    "Non dépensé",
+  );
 });
 
 test("a running period says it is shown so far", async () => {
@@ -287,10 +361,22 @@ test("a running period says it is shown so far", async () => {
   ).toBeInTheDocument();
 });
 
+test("the statistics are asked for the same months as the report, running or not", async () => {
+  // Cut to the current month, they would be compared with other months than the report.
+  const running = { ...report, end: "2026-10", to_date: true, months: 10 };
+  const askedInsights: URL[] = [];
+  api(() => running, insights, askedInsights);
+  render(<TestApp path="/reports" />);
+  await screen.findByText(/so far/);
+  await vi.waitFor(() => expect(askedInsights.length).toBe(1));
+  expect(askedInsights[0]?.searchParams.get("start")).toBe("2026-01");
+  expect(askedInsights[0]?.searchParams.get("end")).toBe("2026-12");
+});
+
 test("a link can open the report of given months", async () => {
   const asked = api();
   render(<TestApp path="/reports?start=2026-03&end=2026-03" />);
-  await screen.findByRole("region", { name: "Totals" });
+  await screen.findByRole("region", { name: "Key figures" });
   expect(asked[0]?.searchParams.get("start")).toBe("2026-03");
   expect(asked[0]?.searchParams.get("end")).toBe("2026-03");
   expect(screen.getByLabelText("Period")).toHaveValue("custom");
@@ -299,7 +385,7 @@ test("a link can open the report of given months", async () => {
 test("the reports tab goes back to this year after a link to one month", async () => {
   const asked = api();
   render(<TestApp path="/reports?start=2026-03&end=2026-03" />);
-  await screen.findByRole("region", { name: "Totals" });
+  await screen.findByRole("region", { name: "Key figures" });
   await userEvent.setup().click(screen.getByRole("link", { name: "Reports" }));
 
   await vi.waitFor(() => expect(screen.getByLabelText("Period")).toHaveValue("thisYear"));
@@ -309,7 +395,7 @@ test("the reports tab goes back to this year after a link to one month", async (
 test("a link with an impossible month opens this year instead", async () => {
   const asked = api();
   render(<TestApp path="/reports?start=2026-13&end=2026-13" />);
-  await screen.findByRole("region", { name: "Totals" });
+  await screen.findByRole("region", { name: "Key figures" });
   expect(screen.getByLabelText("Period")).toHaveValue("thisYear");
   expect(asked[0]?.searchParams.get("start")).toBe("2026-01");
 });
@@ -324,12 +410,10 @@ test("a report starting at the first month says so, and compares nothing before 
   }));
   render(<TestApp path="/reports" />);
   expect(
-    await screen.findByText(
-      "Oct 2026 is the first month with a line: earlier months are left out.",
-    ),
+    await screen.findByText(/Oct 2026 is the first month with a line: earlier months are left out/),
   ).toBeInTheDocument();
-  expect(screen.getByText(/nothing is compared/)).toBeInTheDocument();
-  expect(screen.getByRole("region", { name: "Totals" })).not.toHaveTextContent("vs the period");
+  // Its last month is still compared with the one before: "nothing is compared" would be wrong.
+  expect(screen.queryByText(/nothing is compared/)).not.toBeInTheDocument();
 });
 
 test("a shortfall comes in as a deficit, savings taken back as such, and the rest goes negative", async () => {
@@ -366,8 +450,10 @@ test("a shortfall comes in as a deficit, savings taken back as such, and the res
   }));
   render(<TestApp path="/reports" />);
 
-  const summary = await screen.findByRole("region", { name: "Totals" });
-  expect(plain(summary.textContent)).toContain("Rest-€300");
+  const summary = await screen.findByRole("region", { name: "Key figures" });
+  expect(plain(summary.textContent)).toContain(
+    "The period's own result-€300You spent more than you received.",
+  );
   const flows = screen.getByRole("region", { name: "Money flows" });
   const rows = within(within(flows).getByRole("table", { name: "Money flows" }))
     .getAllByRole("row")
@@ -433,7 +519,7 @@ test("a custom period that has not started is not asked for", async () => {
   const asked = api();
   render(<TestApp path="/reports" />);
   const user = userEvent.setup();
-  await screen.findByRole("region", { name: "Totals" });
+  await screen.findByRole("region", { name: "Key figures" });
   await user.selectOptions(screen.getByLabelText("Period"), "custom");
   const count = asked.length;
   fireEvent.change(screen.getByLabelText("First month"), { target: { value: "2027-03" } });
@@ -443,68 +529,174 @@ test("a custom period that has not started is not asked for", async () => {
   expect(asked.length).toBe(count);
 });
 
-test("the monthly chart stacks the six largest categories, the rest as other, each with its column", async () => {
-  const names = ["Housing", "Groceries", "Transport", "Children", "Health", "Leisure", "Gifts"];
-  const rows = names.map((name, i) =>
-    row("spending", `c${i}`, name, { amount: String(700 - i * 100), share: null }),
-  );
-  api(() => ({
-    ...report,
-    months: 2,
-    rows,
-    monthly: ["2026-01", "2026-02"].map((month) => ({
-      month,
-      income: "3000.00",
-      spent: "280.00",
-      saved: "0.00",
-      rest: "2720.00",
-      by_category: names.map((name, i) => ({
-        category_id: `c${i}`,
-        name,
-        spent: String(70 - i * 10),
-      })),
+const twoMonths = (names: string[]) => ({
+  ...report,
+  months: 2,
+  rows: names.map((name, i) =>
+    row("spending", `c${i}`, name, { amount: String(700 - i * 100), share: "0.1000" }),
+  ),
+  monthly: ["2026-01", "2026-02"].map((month) => ({
+    month,
+    income: "3000.00",
+    spent: "250.00",
+    saved: "0.00",
+    rest: "2750.00",
+    carried_in: "0.00",
+    carried_out: "0.00",
+    by_category: names.map((name, i) => ({
+      category_id: `c${i}`,
+      name,
+      spent: String(70 - i * 10),
     })),
-  }));
-  render(<TestApp path="/reports" />);
-
+  })),
+});
+const monthsTable = async () => {
   const chart = await screen.findByRole("region", { name: "Month by month" });
-  const table = within(chart).getByRole("table", {
-    name: "Income, spending, savings and rest by month",
+  return within(within(chart).getByRole("table"))
+    .getAllByRole("row")
+    .map((r) => plain(r.textContent));
+};
+
+test("the monthly chart gives the total first, then the four largest categories ever and the others", async () => {
+  // The ranking is the whole history's, not the period's.
+  api(() => twoMonths(["Housing", "Groceries", "Transport", "Children", "Health"]), {
+    ...insights,
+    ranking: ["c4", "c0", "c1", "c2", "c3"],
   });
-  const [head, january] = within(table).getAllByRole("row");
-  expect(plain(head?.textContent ?? "")).toBe(
-    "MonthIncomeHousingGroceriesTransportChildrenHealthLeisureOther categoriesTotal spendingSavedRest",
+  render(<TestApp path="/reports" />);
+  const [head, january] = await monthsTable();
+  expect(head).toBe("MonthTotal spendingHealthHousingGroceriesTransportOthers (1)IncomeSavedRest");
+  expect(january).toBe("Jan 2026€250€30€70€60€50€40€3,000€0+€2,750");
+});
+
+test("choosing a category focuses the page on it, until cleared", async () => {
+  api(() => twoMonths(["Housing", "Groceries"]), { ...insights, ranking: ["c0", "c1"] });
+  render(<TestApp path="/reports" />);
+  const user = userEvent.setup();
+  const where = await screen.findByRole("region", { name: "Where the money goes" });
+  await user.click(within(where).getByRole("button", { name: /^Groceries/ }));
+
+  expect(within(where).getByRole("button", { name: /^Groceries/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
   );
-  // Gifts (10) is the seventh: it goes into "Other categories".
-  expect(plain(january?.textContent ?? "")).toBe(
-    "Jan 2026€3,000€70€60€50€40€30€20€10€280€0+€2,720",
+  expect((await monthsTable())[0]).toBe(
+    "MonthTotal spendingGroceriesEverything elseIncomeSavedRest",
+  );
+  expect(screen.getByRole("heading", { name: "The pace of the month · Groceries" })).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Show every category" }));
+  expect((await monthsTable())[0]).toContain("Housing");
+});
+
+test("a month living on the rest it received says what covered it", async () => {
+  const month = (carried: string, rest: string) => ({
+    ...report,
+    months: 1,
+    totals: { ...figures("1000.00", "1126.00", "0.00", rest), carried_in: carried },
+    monthly: [{ ...report.monthly[0], carried_in: carried }],
+  });
+  api(() => month("200.00", "74.00"));
+  const { unmount } = render(<TestApp path="/reports" />);
+  const covered = await screen.findByRole("region", { name: "Key figures" });
+  expect(plain(covered.textContent)).toContain(
+    "The month's own result-€126Covered by the €200 carried from the month before. Rest, carries included: +€74.",
+  );
+  await vi.waitFor(() => expect(plain(covered.textContent)).toContain("A usual month: €1,700"));
+  unmount();
+
+  api(() => month("100.00", "-26.00"));
+  render(<TestApp path="/reports" />);
+  const short = await screen.findByRole("region", { name: "Key figures" });
+  expect(plain(short.textContent)).toContain("€100 covered by the month before's rest, €26 short.");
+});
+
+test("months in a row below zero before any carry are said", async () => {
+  api(() => report, { ...insights, below_zero: 3 });
+  render(<TestApp path="/reports" />);
+  expect(await screen.findByRole("note")).toHaveTextContent("3 complete months in a row");
+});
+
+test("a change is split into more often and dearer, which add up to it", async () => {
+  api();
+  render(<TestApp path="/reports" />);
+  const card = await screen.findByRole("region", { name: "What changed, and why" });
+  expect(plain(card.textContent)).toContain("+€90 against Sept 2026, both up to day 14");
+  expect(plain(card.textContent)).toContain("4 → 6 purchases: +€65 · €30 → €35 on average: +€25");
+  expect(card).toHaveTextContent("Too few purchases to judge");
+});
+
+test("a rise and a fall start from zero, each on its side", () => {
+  const spans = segments({ often: "-90.00", dearer: "150.00", fixed: "-10.00" });
+  expect(spans.map((s) => [s.key, s.from, s.to])).toEqual([
+    ["often", -90, 0],
+    ["dearer", 0, 150],
+    ["fixed", -100, -90],
+  ]);
+});
+
+test("a change that comes mostly from fixed expenses is not put down to chance", () => {
+  const change = insights.comparison.changes[0] as SpendingChangeOut;
+  expect(verdict({ ...change, verdict: "chance", fixed: "-300.00" })).toBe("fixed");
+  expect(verdict({ ...change, verdict: "chance", fixed: "10.00" })).toBe("chance");
+});
+
+test("without anything to compare, the page says why", async () => {
+  api(() => report, { ...insights, comparison: null, swing: null, dots: [] });
+  render(<TestApp path="/reports" />);
+  expect(await screen.findByText(/Nothing to compare yet/)).toBeInTheDocument();
+  expect(screen.getByText("Available from 3 complete months.")).toBeInTheDocument();
+  expect(screen.getByText("No variable purchase over this period.")).toBeInTheDocument();
+});
+
+test("the pace is read against the month before", async () => {
+  api();
+  render(<TestApp path="/reports" />);
+  expect(await screen.findByText("€40 on day 3 of Oct 2026")).toBeInTheDocument();
+  expect(screen.getByText(/€15 more than the month before at that point/)).toBeInTheDocument();
+});
+
+test("the room to choose and the unusual purchases are in words too", async () => {
+  api();
+  render(<TestApp path="/reports" />);
+  const room = await screen.findByRole("region", { name: "Your room to choose" });
+  expect(plain(room.textContent)).toContain(
+    "Of the €30,000 available, €3,000 went to optional spending (10%)",
+  );
+  const list = screen.getByRole("list", { name: "Unusual purchases" });
+  expect(plain(list.textContent)).toBe(
+    "Feast €265 · 5 Oct 2026 · Groceries · 4.4 times the median (€60)",
   );
 });
 
-test("a category with nothing this period takes no colour, and no other column without a rest", async () => {
-  api(() => ({
-    ...report,
-    months: 2,
-    rows: [
-      row("spending", "c0", "Housing", { amount: "100.00" }),
-      row("spending", "c1", "Groceries", { amount: "0.00", previous: "50.00" }),
-    ],
-    monthly: ["2026-01", "2026-02"].map((month) => ({
-      month,
-      income: "3000.00",
-      spent: "50.00",
-      saved: "0.00",
-      rest: "2950.00",
-      by_category: [{ category_id: "c0", name: "Housing", spent: "50.00" }],
-    })),
-  }));
+test("the method explains a change with two worked examples", async () => {
+  api();
   render(<TestApp path="/reports" />);
+  const first = await screen.findByRole("region", { name: /Example 1/ });
+  expect(plain(first.textContent)).toContain("Number of outings: +2 × €32.50 = +€65");
+  expect(plain(first.textContent)).toContain("Price of each: +€5 × 5 outings = +€25");
+  expect(plain(first.textContent)).toContain("+€65 and +€25 make +€90");
+  const second = screen.getByRole("region", { name: /Example 2/ });
+  expect(plain(second.textContent)).toContain("Number of outings: -2 × €45 = -€90");
+  expect(plain(second.textContent)).toContain("Price of each: +€30 × 5 outings = +€150");
+  expect(plain(second.textContent)).toContain("-€90 and +€150 make +€60");
+});
 
-  const chart = await screen.findByRole("region", { name: "Month by month" });
-  const table = within(chart).getByRole("table", {
-    name: "Income, spending, savings and rest by month",
+test("the page still shows its figures when the statistics fail", async () => {
+  fakeApi({
+    "GET /api/auth/me": () => Response.json(owner),
+    "GET /api/spending/report": () => Response.json(report),
   });
-  const [head, january] = within(table).getAllByRole("row");
-  expect(plain(head?.textContent ?? "")).toBe("MonthIncomeHousingTotal spendingSavedRest");
-  expect(plain(january?.textContent ?? "")).toBe("Jan 2026€3,000€50€50€0+€2,950");
+  render(<TestApp path="/reports" />);
+  expect(await screen.findByRole("region", { name: "Where the money goes" })).toBeInTheDocument();
+  expect(screen.getByText("Could not load the statistics.")).toBeInTheDocument();
+});
+
+test("the headline counts the fewest categories that make most of the spending", () => {
+  expect(mostOf([50, 30, 10, 10])).toEqual({ count: 2, share: 0.8 });
+  expect(mostOf([])).toEqual({ count: 0, share: 0 });
+});
+
+test("the log axis holds every amount between round steps", () => {
+  expect(logTicks([12, 260])).toEqual([10, 20, 50, 100, 200, 500]);
+  expect(logTicks([50])).toEqual([50, 100]);
 });
