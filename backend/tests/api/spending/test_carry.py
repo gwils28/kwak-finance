@@ -92,6 +92,30 @@ def test_reports_and_the_matrix_show_the_carried_rests(owner_client: TestClient)
     assert [f["rest"] for f in matrix["figures"]] == ["0.00", "350.00"]
 
 
+def _flows(client: TestClient, start: str, end: str) -> dict[tuple[str, str], str]:
+    report = client.get("/api/spending/report", params={"start": start, "end": end}).json()
+    return {(f["kind"], f["side"]): f["amount"] for f in report["flows"]}
+
+
+def test_the_money_flows_count_the_carried_rests(owner_client: TestClient) -> None:
+    """A month that spends the rest carried to it is not in deficit."""
+    _two_months(owner_client)
+    _line(owner_client, "Groceries", "-176.00", "2026-12-03")
+    assert _flows(owner_client, "2026-12", "2026-12")["deficit", "in"] == "126.00"
+    _carry(owner_client, "2026-11")
+    december = _flows(owner_client, "2026-12", "2026-12")
+    assert december["carried_in", "in"] == "300.00"
+    assert december["unallocated", "out"] == "174.00"
+    assert ("deficit", "in") not in december
+    november = _flows(owner_client, "2026-11", "2026-11")
+    assert november["carried_out", "out"] == "300.00"
+    assert ("unallocated", "out") not in november
+    # Over both months the carry stays inside the period: it is not a flow.
+    both = _flows(owner_client, "2026-11", "2026-12")
+    assert {kind for kind, _ in both} == {"income", "spending", "unallocated"}
+    assert both["unallocated", "out"] == "174.00"
+
+
 def test_a_carry_month_is_checked(owner_client: TestClient) -> None:
     assert _carry(owner_client, "2026-13") == 422
 

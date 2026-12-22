@@ -20,7 +20,8 @@ const DOMINANT = 0.9;
 /**
  * The sources flow into a hub, which flows out to the uses. A single source is the hub itself:
  * a band from it to a hub of the same size would only draw a plain rectangle. When one source
- * brings 90 % or more, the hub stands alone for the same reason (the totals list the sources).
+ * brings 90 % or more, the hub stands alone for the same reason (the totals list the sources),
+ * but only among incomes: a carried rest or a deficit explains the month, so it stays drawn.
  */
 export function flowGraph(
   left: FlowEntry[],
@@ -36,7 +37,8 @@ export function flowGraph(
     };
   }
   const total = left.reduce((sum, e) => sum + e.amount, 0);
-  if (total > 0 && left.some((e) => e.amount >= DOMINANT * total)) {
+  const onlyIncome = left.every((e) => e.role === "income");
+  if (onlyIncome && total > 0 && left.some((e) => e.amount >= DOMINANT * total)) {
     return {
       nodes: [{ key: "hub", label: hubLabel, role: "hub", amount: total }, ...right],
       links: right.map((e, i) => ({ source: 0, target: 1 + i, value: e.amount, role: e.role })),

@@ -52,3 +52,12 @@ test("a source of 90 % or more leaves the hub alone, without a plain band into i
   expect(g.nodes[0]?.amount).toBe(6025);
   expect(g.links.map((l) => [l.source, l.target, l.value])).toEqual([[0, 1, 6025]]);
 });
+
+test("a small carried rest stays drawn beside a dominant income", () => {
+  const g = flowGraph(
+    [entry("Salaries", "in", 6000), { ...entry("Carried", "in", 126), role: "other" }],
+    [entry("Housing", "out", 6126)],
+    "Money in",
+  );
+  expect(g.nodes.map((n) => n.label)).toEqual(["Salaries", "Carried", "Money in", "Housing"]);
+});

@@ -2,8 +2,9 @@
 
 A report sorts a period's lines by category in three sections, income, spending and savings,
 and draws where the income of each category went: spending by category, savings, and the
-unallocated rest. A shortfall comes in as a deficit, money taken back from savings as such, so
-both sides of the flows always add up to the same total.
+unallocated rest. A shortfall comes in as a deficit, money taken back from savings as such, and
+the rests carried into and out of the period (F-DSH-4) are flows of their own, so both sides
+always add up to the same total and what is left is the rest shown everywhere else.
 """
 
 import enum
@@ -23,6 +24,10 @@ class FlowKind(enum.StrEnum):
     SAVED = "saved"
     FROM_SAVINGS = "from_savings"
     """Taken back from savings."""
+    CARRIED_IN = "carried_in"
+    """The rest carried from the month before the period: comes in, a deficit goes out."""
+    CARRIED_OUT = "carried_out"
+    """The rest carried to the month after the period: goes out, a deficit comes in."""
     UNALLOCATED = "unallocated"
     DEFICIT = "deficit"
 
@@ -49,9 +54,13 @@ def report_flows(
     spent: Mapping[UUID, Decimal],
     saved: Decimal,
     over: Collection[UUID],
+    carried_in: Decimal = ZERO,
+    carried_out: Decimal = ZERO,
 ) -> list[Flow]:
     """`income` by income category, `spent` by expense category; `saved` net of withdrawals,
-    negative when savings were drawn on. Zero amounts are left out."""
+    negative when savings were drawn on. `carried_in` is what the period's first month received
+    and `carried_out` what its last one passed on (negative for a deficit): the carries between
+    its own months cancel out. Zero amounts are left out."""
     flows = [
         Flow(FlowKind.INCOME, Side.IN, amount, category)
         for category, amount in income.items()
@@ -66,6 +75,12 @@ def report_flows(
         flows.append(Flow(FlowKind.SAVED, Side.OUT, saved))
     elif saved < 0:
         flows.append(Flow(FlowKind.FROM_SAVINGS, Side.IN, -saved))
+    if carried_in:
+        side = Side.IN if carried_in > 0 else Side.OUT
+        flows.append(Flow(FlowKind.CARRIED_IN, side, abs(carried_in)))
+    if carried_out:
+        side = Side.OUT if carried_out > 0 else Side.IN
+        flows.append(Flow(FlowKind.CARRIED_OUT, side, abs(carried_out)))
     left = sum((f.amount for f in flows if f.side is Side.IN), ZERO)
     right = sum((f.amount for f in flows if f.side is Side.OUT), ZERO)
     if left > right:

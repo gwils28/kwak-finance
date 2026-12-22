@@ -21,8 +21,15 @@ const FILL: Record<Role, string> = {
 };
 const ORDER: Role[] = ["income", "spent", "overspent", "saved", "deficit", "other"];
 
+const isCarry = (f: SpendingFlowOut) => f.kind === "carried_in" || f.kind === "carried_out";
+/** A carried rest comes in from the month before and goes out to the next; a carried deficit
+ * the other way round. */
+const isCarriedDeficit = (f: SpendingFlowOut) =>
+  isCarry(f) && (f.kind === "carried_in") !== (f.side === "in");
+
 function roleOf(f: SpendingFlowOut): Role {
-  if (f.kind === "deficit") return "deficit";
+  if (f.kind === "deficit" || isCarriedDeficit(f)) return "deficit";
+  if (isCarry(f)) return "other";
   if (f.side === "in") return "income";
   if (f.kind === "spending") return f.over ? "overspent" : "spent";
   if (f.kind === "saved") return "saved";
@@ -41,7 +48,12 @@ export function FlowsChart({ flows }: { flows: SpendingFlowOut[] }) {
   const entries: Entry[] = flows.map((f, i) => ({
     key: `${f.side}:${f.kind}:${f.category_id ?? i}`,
     // Income and spending flows are categories: their name; the others are named here.
-    label: f.kind === "spending" || f.category_id ? (f.name ?? "") : w[f.kind],
+    label:
+      f.kind === "spending" || f.category_id
+        ? (f.name ?? "")
+        : isCarriedDeficit(f)
+          ? w.carriedDeficit[f.kind as "carried_in" | "carried_out"]
+          : w[f.kind],
     side: f.side,
     role: roleOf(f),
     amount: Number(f.amount),
